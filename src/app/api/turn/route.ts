@@ -10,9 +10,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/turn — run one engine turn with the requested provider/model.
- * The API key arrives in KEY_HEADER and is used for this request only;
- * sign-in providers run in the caller's sandbox, whose cookie this renews.
+ * POST /api/turn — run one engine turn with a server provider and model.
+ * Sign-in providers run in the caller's sandbox, whose cookie this renews.
  */
 export const POST = apiRoute(async (req) => {
   const cfg = serverConfig();

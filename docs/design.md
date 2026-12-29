@@ -36,8 +36,11 @@ The data contracts are code: `src/engine/{formats,method,session,api}.ts`. This 
 | `src/engine/scripted.ts` | Deterministic model for tests |
 | `src/server/` | Provider clients, sign-in sandboxes |
 | `src/app/api/` | HTTP routes over `src/server` and `turn.ts` |
+| `src/relay/`, `worker/`, `src/app/relay/` | The OpenCode relay, and its website and local entry points |
+| `src/lib/` | Browser side: provider calls, session store |
+| `src/engine/errors.ts` | Safe errors, shared by routes and browser |
 | `src/app/_brainstorm/`, `src/components/` | The brainstorming app |
-| `src/app/page.tsx` | `/`: the app, or the start commands in the static build |
+| `src/app/page.tsx` | `/`: the app |
 | `src/pdf/` | PDF export |
 
 Engine modules are pure (no I/O, no React, no clock or randomness except as passed in).
@@ -165,13 +168,18 @@ Adapted moves, handled inside the same turn:
 
 | Provider | How | Models list |
 | --- | --- | --- |
-| anthropic / openai / gemini | user's API key, sent per request in `x-provider-key`, used, never stored or logged | provider API, live |
+| anthropic, openai, gemini, openrouter, groq, deepseek, mistral, xai, together, fireworks, cerebras, moonshot | user's API key, sent by the browser straight to that provider (`src/lib/api-providers.ts`); no Ideator server sees it | provider API, live |
+| opencode-go / opencode-zen | user's API key; replies pass through the relay (`src/relay/opencode.ts`) because opencode.ai refuses web pages. Each model is called in the wire format its list states (chat completions, responses or messages) | provider API, live, from the browser |
+| custom | user's API key and base URL (https, or http on localhost) of any OpenAI-compatible API that allows web pages | `GET {base}/models` |
 | claude-code | unmodified `claude` CLI, one config directory per user; the user signs in through Claude Code's own flow in a terminal on the page | the CLI's `opus`, `sonnet`, `haiku` aliases |
 | antigravity | unmodified `agy` CLI in headless mode, one home directory per user, same terminal sign-in | `agy models` |
 | scripted | `IDEATOR_SCRIPTED_MODEL=1` only (tests) | one entry |
 
 Sign-in providers are off unless the operator sets `IDEATOR_ENABLE_CLAUDE_CODE=1` (after accepting
 Anthropic's Commercial Terms) / `IDEATOR_ENABLE_ANTIGRAVITY=1`.
+
+Relay rules: POST only, to a fixed list of opencode.ai paths, from this origin's own pages; forwards
+the key, content type, API version and session header only; stores and logs nothing.
 
 Sandbox rules:
 - Id: 256 random bits in an `HttpOnly; SameSite=Strict; Secure(production)` cookie. The directory name
@@ -211,7 +219,7 @@ Left out, shown to users with the source:
   `stageReady`, PDF download.
 - Each format has one component. Timers are visible and never block submitting.
 - Photos are downscaled in the browser to fit `MAX_IMAGE_CHARS`; they are removed from the session
-  sent to `/api/turn` (captions stay).
+  before a turn (captions stay).
 
 ## PDF
 

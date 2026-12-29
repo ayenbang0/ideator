@@ -12,7 +12,7 @@ import { mkdir, readdir, rm, stat, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { SIGNIN_PROVIDERS, type SigninProvider } from "@/engine/api";
 import type { ServerConfig } from "./env";
-import { HttpError, errorKind } from "./errors";
+import { HttpError, errorKind } from "@/engine/errors";
 
 const ID_PATTERN = /^[0-9a-f]{64}$/;
 

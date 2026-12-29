@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { STATUS_TIMEOUT_MS, runCli, type CliRunResult, type SigninCli } from "../cli";
 import { buildSandboxEnv, type ServerConfig } from "../env";
-import { HttpError, errorKind } from "../errors";
+import { HttpError, errorKind } from "@/engine/errors";
 import type { SandboxPaths } from "../sandbox";
 
 /** Every action class in Antigravity's permission system. */

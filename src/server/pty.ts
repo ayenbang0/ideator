@@ -14,7 +14,7 @@ import type { SigninProvider } from "@/engine/api";
 import type { SigninCli } from "./cli";
 import { resolveBin } from "./cli";
 import { buildSandboxEnv, type ServerConfig } from "./env";
-import { HttpError, errorKind } from "./errors";
+import { HttpError, errorKind } from "@/engine/errors";
 import type { SandboxPaths } from "./sandbox";
 
 /** A login terminal may live at most this long before it is killed. */

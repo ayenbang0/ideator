@@ -5,13 +5,12 @@
  * Builds with NEXT_PUBLIC_SITE=1 and NEXT_PUBLIC_BASE_PATH=/ideator (set
  * here, in-process, so the command is cross-platform — no inline
  * `VAR=value` shell syntax), then stages `site/ideator/` — the directory
- * `wrangler.jsonc` serves for the `/ideator` route — containing only the
- * "run it locally" screen: the prerendered HTML of `/`, the Next client
- * assets, and the few `public/` files that screen uses. API routes are never
- * staged (the build uses a normal app build, not `output: "export"`, which
- * the force-dynamic API routes reject). The PDF fonts (`.ttf`, from
- * `public/fonts` and the bundler's media folder) stay out: only the app, not
- * this screen, makes PDFs.
+ * `wrangler.jsonc` serves for the `/ideator` route — as static files: the
+ * prerendered HTML of `/`, the Next client assets, and `public/`. The page
+ * calls API-key providers from the browser. Server routes are never staged
+ * (the build uses a normal app build, not `output: "export"`, which the
+ * force-dynamic API routes reject); the one the website needs, the OpenCode
+ * relay, is served there by `worker/index.ts`.
  * Fails loudly if the staged HTML or CSS references a missing asset.
  * Deploy with `npx wrangler deploy` (see README).
  */
@@ -40,7 +39,7 @@ function build() {
 }
 
 /**
- * Stage the static page: prerendered HTML, client assets, favicon and textures.
+ * Stage the static app: prerendered HTML, client assets and public files.
  * @throws if that HTML or any asset it or the CSS references is missing.
  */
 function stage() {
@@ -53,12 +52,9 @@ function stage() {
   rmSync(siteDir, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
   cpSync(pageHtml, join(dest, "index.html"));
-  cpSync(join(ROOT, ".next", "static"), join(dest, "_next", "static"), {
-    recursive: true,
-    filter: (source) => !source.endsWith(".ttf"),
-  });
-  cpSync(join(ROOT, "public", "favicon.svg"), join(dest, "favicon.svg"));
-  cpSync(join(ROOT, "public", "textures"), join(dest, "textures"), { recursive: true });
+  cpSync(join(ROOT, ".next", "static"), join(dest, "_next", "static"), { recursive: true });
+  // Favicon, textures, and the fonts the PDF export fetches.
+  cpSync(join(ROOT, "public"), dest, { recursive: true });
 
   // Every /ideator/... URL the HTML and CSS reference must resolve in the
   // staged tree (that is what an /ideator request maps to in ./site).
@@ -82,10 +78,10 @@ function stage() {
 }
 
 try {
-  console.log("[build:site] Building the static page for /ideator…");
+  console.log("[build:site] Building the static app for /ideator…");
   build();
   stage();
-  console.log("[build:site] Staged site/ideator/ (static page + public assets only).");
+  console.log("[build:site] Staged site/ideator/ (static app, no server routes).");
   console.log("[build:site] Deploy (maintainer, from this repo root):  npx wrangler deploy");
 } catch (err) {
   console.error(`\n[build:site] ${err instanceof Error ? err.message : String(err)}\n`);

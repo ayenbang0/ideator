@@ -1,19 +1,19 @@
 import { z } from "zod";
-import { PROVIDER_IDS, type ModelsResponse } from "@/engine/api";
+import { SERVER_PROVIDERS, type ModelsResponse } from "@/engine/api";
 import { serverConfig } from "@/server/env";
 import { appendSandboxCookie } from "@/server/http";
 import { connect } from "@/server/providers";
 import { apiRoute } from "@/server/route";
-import { HttpError } from "@/server/errors";
+import { HttpError } from "@/engine/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/models?provider=ID — live model list (API key header, or sign-in sandbox). */
+/** GET /api/models?provider=ID — live model list (server providers, sign-in sandbox). */
 export const GET = apiRoute(async (req) => {
   const cfg = serverConfig();
   const providerParam = new URL(req.url).searchParams.get("provider");
-  const parsed = z.enum(PROVIDER_IDS).safeParse(providerParam ?? "");
+  const parsed = z.enum(SERVER_PROVIDERS).safeParse(providerParam ?? "");
   if (!parsed.success) throw new HttpError("bad-request", "A valid provider is required.");
   const connected = await connect(req, parsed.data, cfg);
   const models = await connected.listModels();

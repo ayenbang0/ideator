@@ -6,10 +6,15 @@ until **you** reach your own great idea, then exports the idea and the
 whole brainstorm as a PDF. The agent asks and clarifies; it never supplies
 ideas, examples or options.
 
-Ideator runs **on your own computer**, as a local server. There is no
-hosted app and no account: `aydenyang.com/ideator` is only a static page
-that tells visitors how to start their own copy (see
-[Static site](#static-site-aydenyangcomideator) below).
+Use it in the browser at **[aydenyang.com/ideator](https://aydenyang.com/ideator)**
+with your own API key (see Providers for the list). There is no account:
+your browser talks to the provider (OpenCode alone goes through our relay),
+and the
+brainstorm is saved in that browser only.
+
+To use your **Claude Code** or **Antigravity** sign-in instead of an API
+key, run Ideator on your own computer, because it has to run that
+provider's command-line tool.
 
 ## Run it on your machine
 
@@ -38,10 +43,16 @@ switches on because their CLI is installed on your machine.
 
 ## Providers
 
-- **Anthropic / OpenAI / Google Gemini API keys** — paste your own key in
-  the browser. It travels per request in the `x-provider-key` header, is
-  used for that request, and is never stored or logged. Model lists are
-  fetched live from the provider.
+- **API keys** — Anthropic, OpenAI, Google Gemini, OpenRouter, OpenCode Go,
+  OpenCode Zen, Groq, DeepSeek, Mistral, xAI, Together AI, Fireworks AI,
+  Cerebras, Moonshot AI, or any other OpenAI-compatible address (https, or
+  http on your own computer). Paste your own key in the browser; it is kept
+  in the tab's session storage. It goes straight from your browser to that
+  provider, on the website and on a local copy alike, so no Ideator server
+  sees it. **Exception: OpenCode** refuses calls from web pages, so its
+  replies pass through a relay (`src/relay/opencode.ts`) that forwards only
+  to opencode.ai and stores and logs nothing. Model lists are fetched live
+  from the provider.
 - **Claude Code sign-in** — enabled by `start.mjs` only when the official
   `claude` CLI is already on your `PATH`. Sign-in runs through Claude
   Code's own flow in a terminal on the page, in a per-user sandbox.
@@ -61,8 +72,7 @@ switches on because their CLI is installed on your machine.
 
 Deliberately left out (the providers require application or forbid it):
 ChatGPT/Codex subscription sign-in for remotely hosted apps, and sign-in
-reusing another app's OAuth client. `/api/providers` returns these with
-source links.
+reusing another app's OAuth client. The page lists these with source links.
 
 ## Local-only by design
 
@@ -94,7 +104,7 @@ source links.
 
 All server configuration is environment variables (see `.env.example`).
 There are **no provider API keys on the server**: each user pastes their
-own key in the browser.
+own key in the browser, and it never reaches the server.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -124,14 +134,15 @@ npx vitest run src/server/local-host.test.ts   # local-mode Host guard only
 npm run test:e2e    # Playwright
 ```
 
-## Static site (aydenyang.com/ideator)
+## Website (aydenyang.com/ideator)
 
 Maintainer only. `npm run build:site` builds with `NEXT_PUBLIC_SITE=1`
-and `NEXT_PUBLIC_BASE_PATH=/ideator`, then stages one static screen
-with the start commands (its prerendered HTML, client assets and
-`public/` files) as `site/ideator/` — no API routes.
+and `NEXT_PUBLIC_BASE_PATH=/ideator`, then stages the app as static files
+(prerendered HTML, client assets and `public/`) in `site/ideator/` — no
+server routes, so only the API-key providers are offered there.
 `wrangler.jsonc` in this repo defines the separate `ideator-site` Worker
-(assets from `./site`) with routes `aydenyang.com/ideator` and
+(assets from `./site`, plus `worker/index.ts` for the OpenCode relay; keep
+its request logging off, since keys pass through) with routes `aydenyang.com/ideator` and
 `aydenyang.com/ideator/*` on the `aydenyang.com` zone. A route on the
 apex hostname takes precedence over the apex Custom Domain Worker, so
 `/ideator` reaches this site while the rest of aydenyang.com keeps

@@ -4,7 +4,7 @@
  * Messages here are safe to show; request data is never echoed back.
  */
 import type { ApiError, SigninProvider } from "@/engine/api";
-import { HttpError, apiErrorBody } from "./errors";
+import { HttpError, apiErrorBody } from "@/engine/errors";
 import { isLocalHostHeader, isLocalMode } from "./local-host";
 import { sandboxCookieName } from "./sandbox";
 

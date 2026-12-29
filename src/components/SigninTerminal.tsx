@@ -1,7 +1,10 @@
 /**
  * Sign-in terminal: runs the provider's own CLI login in a real terminal
- * (@xterm/xterm) over the /api/signin routes. Keystrokes go to the CLI;
- * credentials are only ever written by the CLI itself.
+ * (@xterm/xterm) over the /api/signin routes. Keystrokes go to the CLI, in
+ * the order typed; credentials are only ever written by the CLI itself.
+ *
+ * The CLI hides a sign-in code as it is typed, so once the link is shown a
+ * plain field takes the code, where it can be seen, and sends it to the CLI.
  *
  * The CLI's sign-in link opens in a new tab of the user's browser. The tab is
  * opened blank inside the click and pointed at the link when it arrives, since
@@ -17,7 +20,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "@xterm/xterm/css/xterm.css";
 import type { SigninEvent, SigninProvider } from "@/engine/api";
 import { deleteSignin, fetchSigninStatus, sendSigninInput, startSignin } from "@/lib/http-client";
-import { smallButtonClass } from "./ui";
+import { FieldLabel, inputClass, smallButtonClass } from "./ui";
 
 type Props = {
   provider: SigninProvider;
@@ -75,6 +78,9 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [authorizeUrl, setAuthorizeUrl] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  /** Settles when the input sent so far has arrived. */
+  const sentRef = useRef<Promise<unknown>>(Promise.resolve());
   /** The blank tab still waiting for its link. */
   const waitingTabRef = useRef<Window | null>(null);
 
@@ -84,6 +90,23 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
   }, []);
 
   useEffect(() => closeWaitingTab, [closeWaitingTab]);
+
+  /**
+   * Send `data` to the CLI after everything sent before it, so fast typing
+   * cannot arrive out of order. Rejects when this send fails; a failure does
+   * not block the sends after it.
+   */
+  const send = useCallback(
+    (data: string) => {
+      const sent = sentRef.current.then(
+        () => sendSigninInput(provider, data),
+        () => sendSigninInput(provider, data),
+      );
+      sentRef.current = sent;
+      return sent;
+    },
+    [provider],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -133,7 +156,7 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
       terminal = term;
       term.write(`Starting the official ${label} sign-in…\r\n`);
       const disposable = term.onData((data) => {
-        void sendSigninInput(provider, data).catch(() => {
+        void send(data).catch(() => {
           term.write("\r\n[sign-in input failed — try signing in again]\r\n");
         });
       });
@@ -159,8 +182,8 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
           setAuthorizeUrl(evt.authorizeUrl);
           setStatus(
             opened
-              ? `Sign in on the ${label} page that just opened, then paste its code into the terminal.`
-              : `Open the ${label} sign-in page with the link below, then paste its code into the terminal.`,
+              ? `Sign in on the ${label} page that just opened, then paste its code below.`
+              : `Open the ${label} sign-in page with the link below, then paste its code below.`,
           );
           return;
         }
@@ -190,7 +213,22 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
       source?.close();
       terminal?.dispose();
     };
-  }, [started, attempt, provider, label, onSignedInChange, closeWaitingTab]);
+  }, [started, attempt, provider, label, onSignedInChange, closeWaitingTab, send]);
+
+  const submitCode = async () => {
+    // A code copied across a line break still arrives whole.
+    const clean = code.replace(/\s+/g, "");
+    if (clean === "") return;
+    setCode("");
+    try {
+      await send(clean);
+      // Enter goes on its own: sent with the code, the CLI reads it as pasted text.
+      await send("\r");
+      setStatus(`Code sent to ${label}. Its answer shows in the window below.`);
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Could not send the code.");
+    }
+  };
 
   const begin = async () => {
     closeWaitingTab();
@@ -269,6 +307,31 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
           Open the {label} sign-in page
         </a>
       )}
+      {authorizeUrl !== null && (
+        <form
+          className="enter-item flex flex-col gap-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitCode();
+          }}
+        >
+          <FieldLabel htmlFor="signin-code">Sign-in code</FieldLabel>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <input
+              id="signin-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              className={`${inputClass} flex-1`}
+            />
+            <button type="submit" disabled={code.trim() === ""} className={smallButtonClass}>
+              Send code
+            </button>
+          </div>
+        </form>
+      )}
       {started && (
         <div
           key={attempt}
@@ -280,7 +343,8 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
       )}
       {started && (
         <p className="text-xs text-muted">
-          Type in the terminal to answer {label}&apos;s own sign-in prompts. Nothing you type is stored by this site.
+          This is {label}&apos;s own sign-in program. It hides a code typed into it, so use the field above; other
+          prompts can be answered here. Nothing you type is stored by this site.
         </p>
       )}
     </div>

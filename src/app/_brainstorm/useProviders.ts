@@ -5,7 +5,7 @@ import type { ProvidersResponse } from "@/engine/api";
 import { apiErrorMessage, fetchProviders } from "@/lib/http-client";
 
 /**
- * The server's provider list, fetched on mount and again on each `retry`.
+ * The provider list, fetched on mount and again on each `retry`.
  * @postcondition `providers` stays null until a fetch succeeds; `error` holds
  *   the latest failure's message and is cleared by the next success.
  * @throws never; failures are reported through `error`.

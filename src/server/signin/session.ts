@@ -10,7 +10,7 @@
  */
 import { SIGNIN_PROVIDERS, type SigninProvider } from "@/engine/api";
 import type { ServerConfig } from "../env";
-import { HttpError } from "../errors";
+import { HttpError } from "@/engine/errors";
 import { sandboxCookieValue } from "../http";
 import {
   getLoginTerminal,

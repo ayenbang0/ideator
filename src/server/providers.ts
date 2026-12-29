@@ -1,36 +1,27 @@
 /**
- * Providers: the one registry of who the server can call, and `connect` —
- * the single entry both the turn and models routes use to get a working
- * provider for one request.
+ * Server providers: the one registry of who only the server can call, and
+ * `connect`, the single entry both the turn and models routes use to get a
+ * working provider for one request. API-key providers are not here: the
+ * browser calls them directly (`src/lib/api-providers.ts`).
  *
  * The registry is a union by auth kind, so connecting branches on the kind
  * once, never on individual provider ids:
- * - `api-key`: the user's key (per request, never stored or logged) drives
- *   the official SDK; each entry carries its own call/list closures.
  * - `sign-in`: the entry carries its {@link SigninCli}; calls run headlessly
  *   inside the caller's sandbox.
  * - `none`: a built-in model (the scripted test model), gated like the rest.
- *
- * The API key arrives in KEY_HEADER, is used for this request only, and is
- * never stored or logged.
  */
-import Anthropic from "@anthropic-ai/sdk";
-import { GoogleGenAI } from "@google/genai";
-import OpenAI from "openai";
 import {
-  KEY_HEADER,
-  PROVIDER_IDS,
+  SERVER_PROVIDERS,
   type ModelsResponse,
-  type ProviderId,
   type ProviderInfo,
+  type ServerProvider,
   type SigninProvider,
-  type UnavailableLogin,
 } from "@/engine/api";
 import { scriptedModel } from "@/engine/scripted";
 import type { Model, ModelRequest } from "@/engine/model";
 import type { SigninCli } from "./cli";
 import type { ServerConfig } from "./env";
-import { HttpError, mapProviderError } from "./errors";
+import { HttpError, mapProviderError, requireReply } from "@/engine/errors";
 import { resolveExistingSandbox } from "./signin/session";
 import { SIGNIN_CLIS } from "./signin/clis";
 
@@ -50,31 +41,12 @@ export interface ConnectedProvider {
   sandbox: { provider: SigninProvider; id: string } | null;
 }
 
-/** One raw reply call for an API-key provider: key + model in, reply text out. */
-type ApiKeyCall = (
-  apiKey: string,
-  modelId: string,
-  request: { system: string; user: string; signal?: AbortSignal },
-) => Promise<string>;
-
-/** One model listing for an API-key provider. */
-type ApiKeyList = (apiKey: string) => Promise<ModelList>;
-
 /**
  * One provider the server can call, discriminated by how it authenticates.
  * `enabled`/`disabledMessage`/`disabledNote` are that provider's own
  * operator gate; no caller branches on provider ids any more.
  */
 export type Provider =
-  | {
-      auth: "api-key";
-      label: string;
-      enabled: (cfg: ServerConfig) => boolean;
-      disabledMessage: string;
-      disabledNote: string;
-      call: ApiKeyCall;
-      list: ApiKeyList;
-    }
   | {
       auth: "sign-in";
       label: string;
@@ -93,96 +65,8 @@ export type Provider =
       list: () => Promise<ModelList>;
     };
 
-const MAX_MODELS = 200;
-
-/** Every provider the server knows, by id. */
-export const PROVIDERS: Record<ProviderId, Provider> = {
-  anthropic: {
-    auth: "api-key",
-    label: "Anthropic",
-    enabled: () => true,
-    disabledMessage: "Anthropic is disabled on this server.",
-    disabledNote: "",
-    // One Anthropic messages call; text blocks joined into the reply.
-    call: async (apiKey, modelId, { system, user, signal }) => {
-      const client = new Anthropic({ apiKey });
-      const message = await client.messages.create(
-        {
-          model: modelId,
-          max_tokens: 4096,
-          system,
-          messages: [{ role: "user", content: user }],
-        },
-        { signal },
-      );
-      return message.content
-        .filter((block) => block.type === "text")
-        .map((block) => block.text)
-        .join("");
-    },
-    // Live Anthropic model list, capped at MAX_MODELS.
-    list: async (apiKey) => {
-      const client = new Anthropic({ apiKey });
-      const models: ModelList = [];
-      for await (const model of client.models.list()) {
-        models.push({ id: model.id, label: model.display_name || model.id });
-        if (models.length >= MAX_MODELS) break;
-      }
-      return models;
-    },
-  },
-  openai: {
-    auth: "api-key",
-    label: "OpenAI",
-    enabled: () => true,
-    disabledMessage: "OpenAI is disabled on this server.",
-    disabledNote: "",
-    // One OpenAI responses call; output_text is the reply.
-    call: async (apiKey, modelId, { system, user, signal }) => {
-      const client = new OpenAI({ apiKey });
-      const response = await client.responses.create(
-        { model: modelId, instructions: system, input: user, max_output_tokens: 4096 },
-        { signal },
-      );
-      return response.output_text ?? "";
-    },
-    // Live OpenAI model list, capped at MAX_MODELS.
-    list: async (apiKey) => {
-      const client = new OpenAI({ apiKey });
-      const page = await client.models.list();
-      return page.data.slice(0, MAX_MODELS).map((model) => ({ id: model.id, label: model.id }));
-    },
-  },
-  gemini: {
-    auth: "api-key",
-    label: "Google Gemini",
-    enabled: () => true,
-    disabledMessage: "Google Gemini is disabled on this server.",
-    disabledNote: "",
-    // One Gemini generateContent call; the request abort signal is forwarded.
-    call: async (apiKey, modelId, { system, user, signal }) => {
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model: modelId,
-        contents: user,
-        config: { systemInstruction: system, maxOutputTokens: 4096, abortSignal: signal },
-      });
-      return response.text ?? "";
-    },
-    // Live Gemini model list (ids stripped of the `models/` prefix), capped.
-    list: async (apiKey) => {
-      const ai = new GoogleGenAI({ apiKey });
-      const pager = await ai.models.list({});
-      const models: ModelList = [];
-      for await (const model of pager) {
-        const id = (model.name ?? "").replace(/^models\//, "");
-        if (!id) continue;
-        models.push({ id, label: model.displayName ?? id });
-        if (models.length >= MAX_MODELS) break;
-      }
-      return models;
-    },
-  },
+/** Every provider only the server can run, by id. */
+export const PROVIDERS: Record<ServerProvider, Provider> = {
   "claude-code": {
     auth: "sign-in",
     label: "Claude Code",
@@ -210,28 +94,12 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   },
 };
 
-/** Logins the site deliberately leaves out, with the provider statement saying so. */
-export const UNAVAILABLE_LOGINS: readonly UnavailableLogin[] = [
-  {
-    label: "ChatGPT / Codex subscription sign-in",
-    reason:
-      "OpenAI offers plan usage to open-source and locally hosted apps; remotely hosted apps must apply.",
-    sourceUrl: "https://developers.openai.com/siwc/token-sharing-open-source",
-  },
-  {
-    label: "Sign-in reusing another app's OAuth client",
-    reason:
-      "Anthropic does not permit third parties to offer Claude.ai login or route requests through plan credentials; Antigravity forbids using its tokens in third-party software.",
-    sourceUrl: "https://code.claude.com/docs/en/legal-and-compliance",
-  },
-];
-
 /**
- * Provider list for GET /api/providers: every provider in wire order, with
- * its plain name, auth kind and operator enablement.
+ * Provider list for GET /api/providers: every server provider in wire order,
+ * with its plain name, auth kind and operator enablement.
  */
 export function providerInfos(cfg: ServerConfig): ProviderInfo[] {
-  return PROVIDER_IDS.map((id): ProviderInfo => {
+  return SERVER_PROVIDERS.map((id): ProviderInfo => {
     const provider = PROVIDERS[id];
     const enabled = provider.enabled(cfg);
     const info: ProviderInfo = {
@@ -248,7 +116,7 @@ export function providerInfos(cfg: ServerConfig): ProviderInfo[] {
  * Refuse a provider the operator has switched off.
  * @throws HttpError disabled
  */
-export function assertProviderEnabled(provider: ProviderId, cfg: ServerConfig): void {
+export function assertProviderEnabled(provider: ServerProvider, cfg: ServerConfig): void {
   const entry = PROVIDERS[provider];
   if (!entry.enabled(cfg)) throw new HttpError("disabled", entry.disabledMessage);
 }
@@ -265,30 +133,19 @@ export function assertSafeModelId(model: string): void {
 }
 
 /**
- * The reply text, or a provider error when the model said nothing.
- * @throws HttpError provider on empty/whitespace text.
- */
-function requireText(text: string, label: string): string {
-  if (text.trim() === "") {
-    throw new HttpError("provider", `${label} returned no reply. Try again.`);
-  }
-  return text;
-}
-
-/**
- * Connect one request to one provider: resolve its credentials (API key
- * header, or the caller's sign-in sandbox for this provider — touching it so
- * its TTL counts from this use) and bind a model id when one is given.
+ * Connect one request to one provider: resolve the caller's sign-in sandbox
+ * for it (touching it so its TTL counts from this use) and bind a model id
+ * when one is given.
  * @param modelId required to actually call `complete`; the models route
  *        connects without one and only lists. When given it must be a safe
  *        token (see {@link assertSafeModelId}), checked here for every kind.
- * @throws HttpError disabled / unauthorized (missing key, no sandbox, or the
- *         CLI reports not signed in when a turn is attempted) / bad-request
- *         (unsafe model id), provider-mapped SDK and CLI failures.
+ * @throws HttpError disabled / unauthorized (no sandbox, or the CLI reports
+ *         not signed in when a turn is attempted) / bad-request (unsafe model
+ *         id), provider-mapped CLI failures.
  */
 export async function connect(
   req: Request,
-  id: ProviderId,
+  id: ServerProvider,
   cfg: ServerConfig,
   modelId?: string,
 ): Promise<ConnectedProvider> {
@@ -297,31 +154,6 @@ export async function connect(
   const provider = PROVIDERS[id];
 
   switch (provider.auth) {
-    case "api-key": {
-      const apiKey = req.headers.get(KEY_HEADER)?.trim() || undefined;
-      if (!apiKey) {
-        throw new HttpError("unauthorized", `An API key is required for ${provider.label}.`);
-      }
-      const label = provider.label;
-      const complete: Model = async (request: ModelRequest) => {
-        if (modelId === undefined) throw new HttpError("bad-request", "A model is required.");
-        let text: string;
-        try {
-          text = await provider.call(apiKey, modelId, request);
-        } catch (err) {
-          throw mapProviderError(err, label);
-        }
-        return requireText(text, label);
-      };
-      const listModels = async (): Promise<ModelList> => {
-        try {
-          return await provider.list(apiKey);
-        } catch (err) {
-          throw mapProviderError(err, label);
-        }
-      };
-      return { complete, listModels, sandbox: null };
-    }
     case "sign-in": {
       const cli = provider.cli;
       const resolved = await resolveExistingSandbox(req, id as SigninProvider, cfg);
@@ -349,7 +181,7 @@ export async function connect(
         } catch (err) {
           throw mapProviderError(err, label);
         }
-        return requireText(text, label);
+        return requireReply(text, label);
       };
       const listModels = async (): Promise<ModelList> => {
         try {

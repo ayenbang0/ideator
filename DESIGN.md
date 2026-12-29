@@ -1,6 +1,6 @@
 # Ideator: design record
 
-One system for the app and the static "run it locally" page, in the Heartwood
+One system for the app, local or on the web, in the Heartwood
 direction: a dendrochronology field station in an old-growth forest, kept
 minimal. Calm flat grounds, hairlines instead of cards, 4px radius, a small
 shadow only on overlays (dialog, toolkit), no photographs.
@@ -10,8 +10,8 @@ shadow only on overlays (dialog, toolkit), no photographs.
 - `/` is the product: intake (prompt, provider, model), then the session
   (current question, growth rings, stage map, idea shelf, history, pivot
   notice, toolkit, PDF). There is no landing page.
-- The static build (`NEXT_PUBLIC_SITE=1`) renders only the start commands with
-  a copy button (`src/app/_brainstorm/RunLocally.tsx`).
+- The web build (`NEXT_PUBLIC_SITE=1`) is the same screens, offering the
+  API-key providers only.
 
 ## Palette
 

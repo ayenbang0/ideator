@@ -6,8 +6,9 @@ import type { NextConfig } from "next";
  *   visitor's own computer at the root path.
  * - Site (`NEXT_PUBLIC_SITE=1`, set by `scripts/build-site.mjs` for
  *   `npm run build:site`): the same build with `basePath: "/ideator"`,
- *   from which the build script stages just the prerendered "run it
- *   locally" screen for aydenyang.com/ideator. It deliberately does NOT use
+ *   from which the build script stages the app as static files for
+ *   aydenyang.com/ideator, where only API-key providers run. It deliberately
+ *   does NOT use
  *   `output: "export"`: the API routes are `force-dynamic`, which an
  *   export build rejects outright. `NEXT_PUBLIC_BASE_PATH` (read by
  *   `withBase`) covers files in `public/` the same way `basePath`

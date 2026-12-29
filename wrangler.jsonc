@@ -1,6 +1,8 @@
 {
-  // Static site for https://aydenyang.com/ideator/ — the start commands only.
-  // Built by `npm run build:site`, which stages that screen in ./site/ideator.
+  // App for https://aydenyang.com/ideator/ (API-key providers only): static
+  // files, plus worker/index.ts relaying OpenCode, which refuses web pages.
+  // Keys pass through that relay, so request logging stays off.
+  // Built by `npm run build:site`, which stages it in ./site/ideator.
   // Deploy with `npx wrangler deploy` from this repo (maintainer only).
   //
   // Routing: aydenyang.com itself is a Custom Domain of the separate
@@ -14,8 +16,11 @@
   // The account that owns the aydenyang.com zone (an identifier, not a secret).
   "account_id": "eb8ceadacfc67ec0633d705a6e648a92",
   "compatibility_date": "2026-01-01",
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/ideator/relay/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },

@@ -16,7 +16,7 @@ import { existsSync } from "node:fs";
 import { delimiter, join, sep } from "node:path";
 import type { ModelsResponse, SigninProvider } from "@/engine/api";
 import type { ServerConfig } from "./env";
-import { HttpError, mapProviderError } from "./errors";
+import { HttpError, mapProviderError } from "@/engine/errors";
 import type { SandboxPaths } from "./sandbox";
 
 export const HEADLESS_TIMEOUT_MS = 180_000;

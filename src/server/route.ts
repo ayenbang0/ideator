@@ -7,10 +7,8 @@
  */
 import type { z } from "zod";
 import type { SigninProvider } from "@/engine/api";
-import { ModelOutputError } from "@/engine/model";
-import { TurnRequestError } from "@/engine/turn";
+import { HttpError, toTurnError } from "@/engine/errors";
 import { serverConfig, type ServerConfig } from "./env";
-import { HttpError, toHttpError } from "./errors";
 import { checkLocalHost, checkOrigin, errorResponse, readJsonBody } from "./http";
 import {
   assertSigninEnabled,
@@ -29,23 +27,6 @@ export type RouteHandler<P extends Record<string, string> = Record<string, strin
 ) => Promise<Response>;
 
 /**
- * The one error mapping for every route: already-safe HttpErrors pass
- * through, engine turn precondition/output failures map to their codes, and
- * anything else becomes a generic provider error via {@link toHttpError}.
- */
-function routeErrorResponse(err: unknown): Response {
-  if (err instanceof TurnRequestError) {
-    return errorResponse(new HttpError("bad-request", "The turn request was not valid for this session."));
-  }
-  if (err instanceof ModelOutputError) {
-    return errorResponse(
-      new HttpError("model-output", "The model reply could not be understood. Try the turn again."),
-    );
-  }
-  return errorResponse(toHttpError(err));
-}
-
-/**
  * Wrap a handler with the shared route contract: local-mode Host check,
  * Origin check on non-GET, then the one error mapping. The wrapped
  * handler is a drop-in route export.
@@ -57,7 +38,7 @@ export function apiRoute<P extends Record<string, string>>(handler: RouteHandler
       if (req.method !== "GET") checkOrigin(req);
       return await handler(req, ctx);
     } catch (err) {
-      return routeErrorResponse(err);
+      return errorResponse(toTurnError(err));
     }
   };
 }
@@ -88,7 +69,7 @@ export function signinRoute(
       if (!opts?.allowDisabled) assertSigninEnabled(provider, cfg);
       return await handler(req, provider, cfg);
     } catch (err) {
-      return routeErrorResponse(err);
+      return errorResponse(toTurnError(err));
     }
   };
 }

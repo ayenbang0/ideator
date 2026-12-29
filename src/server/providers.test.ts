@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { serverConfig } from "./env";
-import { HttpError } from "./errors";
+import { HttpError } from "@/engine/errors";
 import { assertProviderEnabled, assertSafeModelId, connect, providerInfos } from "./providers";
 import { agyHeadlessArgs, agyReplyFromResult, extractAgyText, parseAgyModels } from "./signin/antigravity";
 import { CLAUDE_CODE_MODELS, claudeHeadlessArgs } from "./signin/claude-code";
 import { SIGNIN_CLIS } from "./signin/clis";
 import { assertSigninEnabled } from "./signin/session";
 
-/** A bare request for `connect`: no API key header, no sign-in cookie. */
+/** A bare request for `connect`: no sign-in cookie. */
 function bareRequest(): Request {
   return new Request("http://localhost/api/test");
 }
@@ -46,15 +46,14 @@ describe("provider enablement", () => {
   });
 
   // If this fails: /api/providers misreports enablement to the browser.
-  it("providerInfos marks sign-in/scripted disabled by default, API-key providers enabled", () => {
+  it("providerInfos marks sign-in/scripted providers disabled by default", () => {
     const infos = providerInfos(serverConfig({}));
-    const byId = new Map(infos.map((p) => [p.id, p]));
-    expect(byId.get("anthropic")?.enabled).toBe(true);
-    expect(byId.get("openai")?.enabled).toBe(true);
-    expect(byId.get("gemini")?.enabled).toBe(true);
-    expect(byId.get("claude-code")?.enabled).toBe(false);
-    expect(byId.get("claude-code")?.note).toBeTruthy();
-    expect(byId.get("antigravity")?.enabled).toBe(false);
+    expect(infos.map((p) => [p.id, p.enabled])).toEqual([
+      ["claude-code", false],
+      ["antigravity", false],
+      ["scripted", false],
+    ]);
+    expect(infos.find((p) => p.id === "claude-code")?.note).toBeTruthy();
     const on = providerInfos(serverConfig({ IDEATOR_ENABLE_CLAUDE_CODE: "1" }));
     expect(on.find((p) => p.id === "claude-code")?.enabled).toBe(true);
   });
@@ -65,14 +64,6 @@ describe("provider enablement", () => {
     const connected = await connect(bareRequest(), "claude-code", on);
     await expect(connected.listModels()).resolves.toEqual(CLAUDE_CODE_MODELS);
     expect(CLAUDE_CODE_MODELS.map((m) => m.id)).toEqual(["opus", "sonnet", "haiku"]);
-  });
-
-  // If this fails: an API-key provider call proceeds (and cannot succeed) with no key,
-  // or the missing-key error leaks something about the request.
-  it("API-key providers refuse a missing key with unauthorized", async () => {
-    await expect(connect(bareRequest(), "anthropic", serverConfig({}), "claude-sonnet-4-5")).rejects.toMatchObject({
-      code: "unauthorized",
-    });
   });
 
   // If this fails: a crafted model id smuggles a flag into a CLI argv.

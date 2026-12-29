@@ -1,7 +1,7 @@
 /**
  * Turn orchestration for the brainstorm shell: the busy flag, asking the
- * server for the next question (`ask`), and committing a locally advanced
- * session before asking (`commit`). Components never call postTurn or
+ * provider for the next question (`ask`), and committing a locally advanced
+ * session before asking (`commit`). Components never call takeTurn or
  * toggle busy themselves.
  */
 "use client";
@@ -10,7 +10,7 @@ import { useCallback, useState } from "react";
 import type { ProvidersResponse, TurnRequest } from "@/engine/api";
 import { createSession } from "@/engine/transitions";
 import type { Session } from "@/engine/session";
-import { apiErrorMessage, postTurn } from "@/lib/http-client";
+import { apiErrorMessage, takeTurn } from "@/lib/http-client";
 import { useBrainstormStore } from "@/lib/store";
 import { toast } from "@/components/liquid-glass/glass-toast";
 
@@ -19,14 +19,14 @@ export type { ProvidersResponse };
 /**
  * The shell's turn actions.
  * @postcondition `busy` is true exactly while a turn request is in flight;
- *   `ask` stores the server's returned session before resolving.
+ *   `ask` stores the returned session before resolving.
  */
 export function useTurns() {
   const setSession = useBrainstormStore((s) => s.setSession);
   const [busy, setBusy] = useState(false);
 
   /**
-   * Ask the server for `request` against `base` (default: the stored
+   * Ask for `request` against `base` (default: the stored
    * session) and store the returned session. A missing provider/model or
    * a failed request is reported as a toast and stores nothing.
    */
@@ -41,7 +41,7 @@ export function useTurns() {
       }
       setBusy(true);
       try {
-        setSession(await postTurn({ session, provider, model, request }));
+        setSession(await takeTurn({ session, provider, model, request }));
       } catch (err) {
         toast.error(apiErrorMessage(err));
       } finally {

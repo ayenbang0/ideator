@@ -3,8 +3,8 @@
  * session view: a resumed session (or a wrong key on the first turn) must
  * be able to change provider, model and key without starting over.
  *
- * The model list is stored together with the provider and key it was fetched
- * for, so another provider's (or key's) models are never offered.
+ * The model list is stored together with the provider, key and address it was
+ * fetched for, so models of another are never offered.
  */
 "use client";
 
@@ -17,7 +17,7 @@ import {
   type SigninProvider,
   type UnavailableLogin,
 } from "@/engine/api";
-import { fetchModels, readApiKey, writeApiKey } from "@/lib/http-client";
+import { fetchModels, readApiKey, readBaseUrl, writeApiKey, writeBaseUrl } from "@/lib/http-client";
 import { useBrainstormStore } from "@/lib/store";
 import { SigninTerminal } from "./SigninTerminal";
 import { ModelSelect, type ModelChoices } from "./ModelSelect";
@@ -39,6 +39,9 @@ export type ProviderPickerState = {
   providers: ProvidersResponse["providers"];
   apiKey: string;
   onKeyChange: (value: string) => void;
+  /** The `custom` provider's address. */
+  baseUrl: string;
+  onBaseUrlChange: (value: string) => void;
   onProviderChange: (next: ProviderId | "") => void;
   choices: ModelChoices;
   onSignedInChange: (ok: boolean) => void;
@@ -46,7 +49,7 @@ export type ProviderPickerState = {
 
 /**
  * All picker state and handlers, bound to the brainstorm store.
- * @precondition `data` is the latest `/api/providers` response, or null
+ * @precondition `data` is the latest provider list, or null
  *   while it has not loaded (the picker then offers no providers).
  * @postcondition `choices` is "ready" only when the selected provider is
  *   enabled, has its credential, and its models were listed with it.
@@ -60,7 +63,10 @@ export function useProviderPicker(data: ProvidersResponse | null): ProviderPicke
   const setSignedInProvider = useBrainstormStore((s) => s.setSignedInProvider);
 
   const [apiKey, setApiKey] = useState(() => (provider ? readApiKey(provider) : ""));
-  const [fetched, setFetched] = useState<{ provider: ProviderId; apiKey: string; choices: ModelChoices } | null>(null);
+  const [baseUrl, setBaseUrl] = useState(() => (provider === "custom" ? readBaseUrl() : ""));
+  const [fetched, setFetched] = useState<{ source: string; choices: ModelChoices } | null>(null);
+  /** Everything the current model list depends on. */
+  const source = JSON.stringify([provider, apiKey, baseUrl]);
 
   const providers = data?.providers ?? [];
   const selected = providers.find((p) => p.id === provider);
@@ -69,16 +75,17 @@ export function useProviderPicker(data: ProvidersResponse | null): ProviderPicke
   /** What stops a model listing right now, or null when one can be made. */
   const blocked: ModelChoices | null = !selected?.enabled
     ? { status: "no-provider" }
-    : selected.auth === "api-key" && apiKey.trim() === ""
-      ? { status: "needs-key" }
-      : selected.auth === "sign-in" && !signedIn
-        ? { status: "needs-sign-in" }
-        : null;
-  const choices: ModelChoices =
-    blocked ?? (fetched?.provider === provider && fetched.apiKey === apiKey ? fetched.choices : { status: "loading" });
+    : provider === "custom" && baseUrl.trim() === ""
+      ? { status: "needs-base-url" }
+      : selected.auth === "api-key" && apiKey.trim() === ""
+        ? { status: "needs-key" }
+        : selected.auth === "sign-in" && !signedIn
+          ? { status: "needs-sign-in" }
+          : null;
+  const choices: ModelChoices = blocked ?? (fetched?.source === source ? fetched.choices : { status: "loading" });
   const listable = blocked === null;
 
-  // Fetch the model list when the provider (or key) changes, debounced for keys.
+  // Fetch the model list when the provider, key or address changes, debounced for typing.
   useEffect(() => {
     if (!provider || !listable) return;
     const controller = new AbortController();
@@ -86,7 +93,7 @@ export function useProviderPicker(data: ProvidersResponse | null): ProviderPicke
       fetchModels(provider, controller.signal)
         .then((res) => {
           if (controller.signal.aborted) return;
-          setFetched({ provider, apiKey, choices: { status: "ready", models: res.models } });
+          setFetched({ source, choices: { status: "ready", models: res.models } });
           const current = useBrainstormStore.getState().model;
           if (res.models.length > 0 && !res.models.some((m) => m.id === current)) {
             setModel(res.models[0]!.id);
@@ -95,19 +102,26 @@ export function useProviderPicker(data: ProvidersResponse | null): ProviderPicke
         .catch((err: unknown) => {
           if (controller.signal.aborted) return;
           const message = err instanceof Error ? err.message : "Could not load models.";
-          setFetched({ provider, apiKey, choices: { status: "failed", message } });
+          setFetched({ source, choices: { status: "failed", message } });
         });
     }, selected?.auth === "api-key" ? 700 : 0);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [provider, apiKey, listable, selected?.auth, setModel]);
+  }, [provider, source, listable, selected?.auth, setModel]);
 
   /** Switch provider: load its saved key and clear the model (the store does). */
   const onProviderChange = (next: ProviderId | "") => {
     setApiKey(next ? readApiKey(next) : "");
+    setBaseUrl(next === "custom" ? readBaseUrl() : "");
     setProvider(next);
+  };
+
+  /** Store or clear the `custom` provider's address (session storage only). */
+  const onBaseUrlChange = (value: string) => {
+    setBaseUrl(value);
+    writeBaseUrl(value);
   };
 
   /** Store or clear the current provider's API key (session storage only). */
@@ -138,6 +152,8 @@ export function useProviderPicker(data: ProvidersResponse | null): ProviderPicke
     providers,
     apiKey,
     onKeyChange,
+    baseUrl,
+    onBaseUrlChange,
     onProviderChange,
     choices,
     onSignedInChange,
@@ -156,8 +172,8 @@ export function ProviderPicker({
   picker: ProviderPickerState;
   unavailable?: readonly UnavailableLogin[];
 }) {
-  const { provider, model, setModel, selected, providers, apiKey, onKeyChange, onProviderChange, choices, onSignedInChange } =
-    picker;
+  const { provider, model, setModel, selected, providers, apiKey, onKeyChange, choices, onSignedInChange } = picker;
+  const { baseUrl, onBaseUrlChange, onProviderChange } = picker;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -185,6 +201,22 @@ export function ProviderPicker({
         )}
       </div>
 
+      {provider === "custom" && (
+        <div className="enter-item flex min-w-0 flex-col gap-1.5">
+          <FieldLabel htmlFor="base-url">Base URL</FieldLabel>
+          <input
+            id="base-url"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://api.example.com/v1"
+            value={baseUrl}
+            onChange={(e) => onBaseUrlChange(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+      )}
+
       {selected?.auth === "api-key" && (
         <div className="enter-item flex min-w-0 flex-col gap-1.5">
           <FieldLabel htmlFor="api-key">API key for {selected.label}</FieldLabel>
@@ -198,7 +230,12 @@ export function ProviderPicker({
             className={inputClass}
           />
           <p id="api-key-help" className="text-sm text-muted">
-            Sent with each request only, kept in this tab&apos;s session storage, never saved with your brainstorm.
+            {provider === "opencode-go" || provider === "opencode-zen"
+              ? "OpenCode refuses calls from web pages, so your key and questions pass through Ideator's relay to opencode.ai. The relay stores and logs nothing."
+              : provider === "custom"
+                ? "Sent only to the base URL above, straight from your browser."
+                : `Sent only to ${selected.label}, straight from your browser.`}{" "}
+            Kept in this tab&apos;s session storage, never saved with your brainstorm.
           </p>
         </div>
       )}

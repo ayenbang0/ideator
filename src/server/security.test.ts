@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildSandboxEnv, serverConfig } from "./env";
-import { HttpError, mapProviderError } from "./errors";
+import { HttpError, mapProviderError } from "@/engine/errors";
 import { appendClearedSandboxCookie, sandboxCookieValue } from "./http";
 import { AGY_DENIED_ACTIONS, antigravityCli, writeAgyDenyRules } from "./signin/antigravity";
 import {

@@ -8,6 +8,7 @@ const EMPTY_CASES: Record<ModelChoices["status"], ModelChoices> = {
   failed: { status: "failed", message: "The key was rejected." },
   "no-provider": { status: "no-provider" },
   "needs-key": { status: "needs-key" },
+  "needs-base-url": { status: "needs-base-url" },
   "needs-sign-in": { status: "needs-sign-in" },
   loading: { status: "loading" },
 };

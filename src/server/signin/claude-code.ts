@@ -6,7 +6,7 @@
 import type { ModelsResponse } from "@/engine/api";
 import { STATUS_TIMEOUT_MS, runCli, type SigninCli } from "../cli";
 import { buildSandboxEnv, type ServerConfig } from "../env";
-import { HttpError, errorKind } from "../errors";
+import { HttpError, errorKind } from "@/engine/errors";
 import type { SandboxPaths } from "../sandbox";
 
 /**

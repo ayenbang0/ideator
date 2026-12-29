@@ -11,6 +11,7 @@ export type ModelChoices =
   | { status: "failed"; message: string }
   | { status: "no-provider" }
   | { status: "needs-key" }
+  | { status: "needs-base-url" }
   | { status: "needs-sign-in" }
   | { status: "loading" };
 
@@ -20,6 +21,7 @@ const EMPTY_LABEL: Record<ModelChoices["status"], string> = {
   failed: "Models could not be loaded",
   "no-provider": "Choose a provider first",
   "needs-key": "Enter your API key to list models",
+  "needs-base-url": "Enter the base URL to list models",
   "needs-sign-in": "Sign in to list models",
   loading: "Loading models…",
 };

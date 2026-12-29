@@ -8,6 +8,7 @@
  * Latin-only export never fetches the CJK fonts.
  */
 import { Font } from "@react-pdf/renderer";
+import { withBase } from "@/lib/base-path";
 
 export const FAMILY_BASE = "Noto Sans";
 /** National Park (OFL, see NationalPark-OFL.txt): display face for Latin headings only. */
@@ -54,7 +55,7 @@ const FONT_FILES: readonly FontFile[] = [
  * which @react-pdf/renderer opens from disk via fontkit.
  */
 function fontSrc(file: string): string {
-  if (typeof window !== "undefined") return `/fonts/${file}`;
+  if (typeof window !== "undefined") return withBase(`/fonts/${file}`);
   const url = new URL(`../../public/fonts/${file}`, import.meta.url);
   let path = decodeURIComponent(url.pathname);
   if (/^\/[a-zA-Z]:\//.test(path)) path = path.slice(1);

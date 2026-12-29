@@ -28,12 +28,13 @@ It pivots when a direction stops being productive.
 Four stages from the book: Surveying, Gridding, Digging, Sifting, then the
 user writes the finished idea. The app runs on the user's own machine, signed
 in with their Claude Code or Antigravity account or their own API key.
-aydenyang.com/ideator is a static page that says how to start it.
+aydenyang.com/ideator is the same app as static files, with API keys only;
+its one server-side part relays OpenCode, which refuses calls from web pages.
 
 ## Capabilities and Constraints
 
 - Question formats cataloged in `docs/book-formats.md`.
-- No server-side provider keys; keys and tokens never appear in logs or PDFs.
+- No provider keys stored on a server; keys and tokens never appear in logs or PDFs.
 - Worst-case content must not overflow horizontally at 320px or 1440px.
 
 ## Brand Commitments

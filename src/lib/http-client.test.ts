@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TurnBody } from "@/engine/api";
 import type { Session } from "@/engine/session";
-import { postTurn, restoreLocalAnswers, stripPhotoImages } from "./http-client";
+import { restoreLocalAnswers, takeTurn, stripPhotoImages } from "./http-client";
 
 function sessionWithPhoto(): Session {
   return {
@@ -92,7 +92,7 @@ describe("restoreLocalAnswers", () => {
   });
 });
 
-describe("postTurn", () => {
+describe("takeTurn", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -123,7 +123,7 @@ describe("postTurn", () => {
       model: "scripted",
       request: { type: "next" },
     };
-    const result = await postTurn(body);
+    const result = await takeTurn(body);
     // The wire payload carried captions only — no image data left the browser.
     expect(sentBody?.session.history[0]!.answers.step1).toEqual({
       kind: "photos",

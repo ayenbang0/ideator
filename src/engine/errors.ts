@@ -1,11 +1,13 @@
 /**
- * API errors for the server routes: one error type, safe messages, and the
- * mapping from provider failures. A provider error message can contain the
- * request URL or headers (and therefore a key), so responses and logs are
+ * API errors, shared by the server routes and the browser's direct provider
+ * calls: one error type, safe messages, and the mapping from failures.
+ * A provider error message can contain the request URL or headers (and therefore a key), so responses and logs are
  * built only from the provider label, a numeric status, and a sanitized
  * error kind — never from the error's message.
  */
-import type { ApiError } from "@/engine/api";
+import type { ApiError } from "./api";
+import { ModelOutputError } from "./model";
+import { TurnRequestError } from "./turn";
 
 export type ApiErrorCode = ApiError["error"]["code"];
 
@@ -93,4 +95,40 @@ export function mapProviderError(err: unknown, label: string): HttpError {
     return new HttpError("bad-request", `${label} rejected the request. The model name may be wrong.`);
   }
   return new HttpError("provider", `${label} could not complete the request. Try again.`);
+}
+
+/**
+ * {@link mapProviderError} for a model-list request, which sends nothing but
+ * the credential: a 400 is a bad key (Gemini and xAI answer so), a 404 a
+ * wrong address.
+ */
+export function mapListError(err: unknown, label: string): HttpError {
+  const mapped = mapProviderError(err, label);
+  const status = statusOf(err);
+  if (status === 400) return new HttpError("unauthorized", `${label} rejected the credential. Check the API key.`);
+  if (status === 404) return new HttpError("bad-request", `${label} has no model list there. Check the base URL.`);
+  return mapped;
+}
+
+/**
+ * {@link toHttpError}, plus the engine's turn failures: a request that does
+ * not fit the session, and a model reply that could not be used.
+ */
+export function toTurnError(err: unknown): HttpError {
+  if (err instanceof TurnRequestError) {
+    return new HttpError("bad-request", "The turn request was not valid for this session.");
+  }
+  if (err instanceof ModelOutputError) {
+    return new HttpError("model-output", "The model reply could not be understood. Try the turn again.");
+  }
+  return toHttpError(err);
+}
+
+/**
+ * The reply text, or a provider error when the model said nothing.
+ * @throws HttpError provider on empty/whitespace text.
+ */
+export function requireReply(text: string, label: string): string {
+  if (text.trim() === "") throw new HttpError("provider", `${label} returned no reply. Try again.`);
+  return text;
 }
