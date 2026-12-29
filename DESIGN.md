@@ -9,9 +9,19 @@ shadow only on overlays (dialog, toolkit), no photographs.
 
 - `/` is the product: intake (prompt, provider, model), then the session
   (current question, growth rings, stage map, idea shelf, history, pivot
-  notice, toolkit, PDF). There is no landing page.
+  notice, toolkit, PDF).
+- **Never put a landing, marketing or hero page in front of the product: `/`
+  opens the intake.** Why: you go straight into the product.
+  <!-- 2026-12-28: "No need for the main page, just jump into the actual product." -->
 - The web build (`NEXT_PUBLIC_SITE=1`) is the same screens, offering the
   API-key providers only.
+
+## Interaction
+
+- **Providers, models and every other value from a known set are picked from a
+  list; never ask the user to type an ID.** Why (*inferred*): nobody knows IDs
+  by heart.
+  <!-- 2026-12-28: "Choosing models should be a dropdown instead of inserting the id" -->
 
 ## Palette
 
@@ -32,6 +42,10 @@ Stage hues (`--ring-*`) have a darker value on paper and a lighter one inside
 `.on-canopy`.
 
 ## Logo
+
+- **Logo work is drawn by the slow model, as hand-built vector shapes.** Why
+  (*inferred*): a quick pass looks AI-made.
+  <!-- 2026-12-28: "The slow model should design the logo" -->
 
 **Idea.** A woodpecker gives the tree nothing: it knocks, listens, and moves
 to the next spot until the sound changes. The bird is the agent asking; the
@@ -69,12 +83,18 @@ stay under about 70 characters (`max-w-prose`).
 ## Textures
 
 Birch grain under a wash of `--bg` on the page; bark inside the growth-ring disc.
-No photographs.
+No photographs: `src/no-photos.test.ts` fails on any other raster file.
+<!-- 2026-12-28: "Remove the picutures" -->
 
 Both are Poly Haven textures (CC0): `birch.webp` is `bark_willow_02` washed to
 near-white, `bark.webp` is `bark_brown_02`.
 
 ## Motion
+
+**"Minimal" limits surfaces and graphics, never motion: every new state change
+is animated,** except the two cases below that are never animated. Why
+(*inferred*): motion carries the personality.
+<!-- 2026-12-28: "also you need more animations" -->
 
 Every motion answers something: a press, an answer sent, content arriving or
 changing place. Rules live in `src/app/globals.css` (and `Logo.tsx` for the
