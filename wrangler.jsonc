@@ -1,0 +1,24 @@
+{
+  // Static site for https://aydenyang.com/ideator/ — the start commands only.
+  // Built by `npm run build:site`, which stages that screen in ./site/ideator.
+  // Deploy with `npx wrangler deploy` from this repo (maintainer only).
+  //
+  // Routing: aydenyang.com itself is a Custom Domain of the separate
+  // "aydenyang" Worker (see ../AydenYang/wrangler.jsonc). Per Cloudflare
+  // docs ("Routes", Matching behavior), a route on the same hostname
+  // takes precedence over the Custom Domain Worker, and the most specific
+  // matching pattern wins — so these /ideator routes reach this site
+  // worker while every other path keeps going to the aydenyang worker.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ideator-site",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "aydenyang.com/ideator", "zone_name": "aydenyang.com" },
+    { "pattern": "aydenyang.com/ideator/*", "zone_name": "aydenyang.com" }
+  ]
+}

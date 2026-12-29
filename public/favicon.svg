@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The logo's woodpecker redrawn for 16px: head and trunk only. Lockup: src/components/Logo.tsx -->
+  <clipPath id="tile"><rect width="32" height="32" rx="5"/></clipPath>
+  <g clip-path="url(#tile)">
+    <path fill="#10231a" d="M0 0H32V32H0Z"/>
+    <path fill="#b6c4a4" d="M26 0H32V32H26V19L28.6 15.6L26 12.2Z"/>
+    <path fill="#e9ecdd" d="M25.8 15.6L18.8 11C15.6 9 12.6 10.6 11.6 14.4C10.6 19.4 4.4 22 2.4 32H19C21.6 26.6 15.8 23.4 18 18.8Z"/>
+    <path fill="#e7a13a" d="M18.5 8.6C16 3 10 .8 1.6 2.6C6 4.6 8.6 8 10 13.4C11.8 9 15 7.4 18.5 8.6Z"/>
+    <circle cx="15.2" cy="14" r="1.2" fill="#10231a"/>
+  </g>
+</svg>

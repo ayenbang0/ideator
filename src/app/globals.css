@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens: a forest field station. The names are a contract shared by the
+ * app and the static page; change values freely, never rename.
+ * The --tex-* image variables are set on <html> by layout.tsx, so that their
+ * URLs carry the static build's base path.
+ */
+:root {
+  /* birch paper, lichen and ink */
+  --bg: #e9ecdd;
+  --surface: #f5f6ec;
+  --surface-2: #dce2c6;
+  --fg: #15231a;
+  --muted: #3d4d39;
+  --border: #b3bd9b;
+  /* moss for links and selection, chanterelle amber for primary actions */
+  --accent: #2f5d34;
+  --accent-fg: #f5f6ec;
+  --amber: #e7a13a;
+  /* dark bands */
+  --canopy: #10231a;
+  --canopy-fg: #e9ecdd;
+  --canopy-muted: #b6c4a4;
+  /* heartwood, and the ring hue of each stage as read on paper */
+  --wood: #6b4a2f;
+  --wood-deep: #33231a;
+  --ring-survey: #5c7a26;
+  --ring-grid: #8f611c;
+  --ring-dig: #8a4f2c;
+  --ring-sift: #35705e;
+  --ring-final: #7a5200;
+  --ring-newest: #b96f05;
+
+  --danger: #9b2c17;
+  --success: #2f6b3c;
+
+  --font-display: var(--font-park), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-alegreya), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-amber: var(--amber);
+  --color-canopy: var(--canopy);
+  --color-canopy-fg: var(--canopy-fg);
+  --color-canopy-muted: var(--canopy-muted);
+  --color-wood: var(--wood);
+  --color-wood-deep: var(--wood-deep);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+/* The same ring hues, read on a dark ground. */
+.on-canopy {
+  --ring-survey: #b3cf74;
+  --ring-grid: #e0ae63;
+  --ring-dig: #d99a72;
+  --ring-sift: #8cc2ad;
+  --ring-final: #f4bd62;
+  --ring-newest: #e7a13a;
+}
+
+body {
+  /* The birch scan is grey, so a mostly opaque wash of the page colour keeps only its grain. */
+  background:
+    linear-gradient(color-mix(in srgb, var(--bg) 84%, transparent), color-mix(in srgb, var(--bg) 84%, transparent)),
+    var(--bg) var(--tex-birch);
+  color: var(--fg);
+  font-family: var(--font-body);
+}
+
+/*
+ * Motion. Every element's resting style is its finished state; animations only
+ * run from an earlier state, and only when the user has not asked for less
+ * motion. `--delay` (see `delayed` in lib/motion.ts) staggers a group.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* A growth ring widens out from the one inside it (scales about the pith). */
+  .ring-grow {
+    animation: ring-grow 750ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+    transition:
+      d 600ms cubic-bezier(0.16, 1, 0.3, 1),
+      stroke 700ms ease,
+      stroke-width 700ms ease;
+  }
+  .ring-bark {
+    transition: r 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* A pivot knot sets into its ring after the ring has grown. */
+  .knot-set {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: knot-set 450ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+  /* The ring still forming while the next question is on its way. */
+  .ring-forming {
+    animation:
+      ring-turn 7s linear infinite,
+      ring-breathe 1.8s ease-in-out infinite;
+  }
+  .enter-title {
+    animation: slide-in 280ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+  }
+  /* The question is uncovered line by line, top down. */
+  .enter-lead {
+    animation: uncover 520ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+  }
+  .enter-rise {
+    animation: rise 380ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+  }
+  .enter-item {
+    animation: rise 180ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  /* A drawn card turns face up. */
+  .draw-card {
+    transform-origin: top;
+    animation: draw-card 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  /* A disclosure opens to its height instead of snapping. */
+  .unfold {
+    interpolate-size: allow-keywords;
+  }
+  .unfold::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 220ms cubic-bezier(0.23, 1, 0.32, 1),
+      content-visibility 220ms allow-discrete;
+  }
+  .unfold[open]::details-content {
+    height: auto;
+  }
+  .draw-x {
+    transform-origin: left;
+    animation: draw-x 520ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+  }
+  .draw-y {
+    transform-origin: top;
+    animation: draw-y 500ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .stage-arrive {
+    animation: knot-set 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* A freshly captured quote is washed in lichen, then settles. */
+  .captured {
+    animation: captured 1.8s ease-out backwards;
+  }
+  /* A sapling line that keeps growing while we wait. */
+  .waiting-line {
+    transform-origin: left;
+    animation: waiting-line 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+@keyframes ring-grow {
+  from {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+}
+@keyframes knot-set {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes ring-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ring-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(-10px);
+    opacity: 0;
+  }
+}
+@keyframes uncover {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(6px);
+  }
+  to {
+    clip-path: inset(0 0 -10% 0);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes draw-card {
+  from {
+    transform: perspective(400px) rotateX(-70deg);
+    opacity: 0;
+  }
+}
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes captured {
+  from {
+    background-color: color-mix(in srgb, var(--amber) 35%, transparent);
+    transform: translateX(-8px);
+  }
+  20% {
+    transform: none;
+  }
+}
+@keyframes waiting-line {
+  0% {
+    transform: scaleX(0);
+  }
+  60% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
