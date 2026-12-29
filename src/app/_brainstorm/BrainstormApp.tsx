@@ -83,6 +83,16 @@ export default function BrainstormApp() {
             >
               {busy ? "Working…" : "Pivot direction"}
             </button>
+            {session.stage !== "final" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void ask({ type: "finish" })}
+                className={smallButtonClass}
+              >
+                Write it up now
+              </button>
+            )}
             <PdfButton session={session} />
             <button
               type="button"

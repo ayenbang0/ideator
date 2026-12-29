@@ -1,11 +1,62 @@
 /**
  * Answer values for a format, without any option resolution: the blank
- * answer for a format, one blank table row, and an answer brought up to
- * date with the options a resolver currently yields.
+ * answer for a format, one blank table row, an answer brought up to date
+ * with the options a resolver currently yields, and a suggestion taken up.
  */
 import type { Answer, AnswerFormat, OptionResolver } from "./formats";
 
 type TableFormat = Extract<AnswerFormat, { kind: "table" }>;
+
+/** Formats whose answer is typed words, so a suggested answer can fill them. */
+const TAKES_SUGGESTIONS: Record<AnswerFormat["kind"], boolean> = {
+  text: true,
+  fields: true,
+  list: true,
+  choice: false,
+  scale: false,
+  table: false,
+  rank: false,
+  combine: false,
+  sketch: false,
+  photos: false,
+};
+
+/** Whether a suggested answer can be offered for `format`. */
+export function takesSuggestions(format: AnswerFormat): boolean {
+  return TAKES_SUGGESTIONS[format.kind];
+}
+
+/**
+ * `answer` with `suggestion` taken up for the user to edit: added after any
+ * typed text, or put in the first blank field or list item (else a new item).
+ * Typed words are never replaced.
+ *
+ * @throws Error when the answer's kind takes no suggestion.
+ */
+export function withSuggestion(answer: Answer, suggestion: string): Answer {
+  const added = (typed: string) => (typed.trim() === "" ? suggestion : `${typed.trimEnd()} ${suggestion}`);
+  switch (answer.kind) {
+    case "text":
+      return { kind: "text", text: added(answer.text) };
+    case "fields": {
+      const ids = Object.keys(answer.values);
+      const target = ids.find((id) => answer.values[id]?.trim() === "") ?? ids[0];
+      if (target === undefined) throw new Error("The answer has no field to fill.");
+      return { kind: "fields", values: { ...answer.values, [target]: added(answer.values[target] ?? "") } };
+    }
+    case "list": {
+      // A question shows one section of a list.
+      const [sectionId] = Object.keys(answer.sections);
+      if (sectionId === undefined) throw new Error("The answer has no list to fill.");
+      const items = answer.sections[sectionId] ?? [];
+      const blank = items.findIndex((item) => item.trim() === "");
+      const filled = blank === -1 ? [...items, suggestion] : items.map((item, i) => (i === blank ? suggestion : item));
+      return { kind: "list", sections: { ...answer.sections, [sectionId]: filled } };
+    }
+    default:
+      throw new Error(`A ${answer.kind} answer takes no suggestion.`);
+  }
+}
 
 /**
  * One blank table row for `format`, labelled `label` (null for open rows).

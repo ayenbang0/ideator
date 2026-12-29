@@ -1,31 +1,18 @@
 /**
  * Deterministic model for tests (and the `scripted` provider): no network, no
- * randomness. It chooses the first onward method, judges the round productive
+ * randomness. It asks the first open question of the first onward method (or
+ * of the first pivot method on a pivot request), judges the answer productive
  * unless an authored string says "idk", quotes the first authored string as
- * the idea, and never recommends a pivot. For a grill-me round it asks two
- * fixed decision questions on entry and reports an empty frontier on the
- * next round, so a scripted pass always ends.
+ * the idea, offers two fixed suggestions, and never recommends a pivot.
  */
-import { GRILL_METHOD_ID } from "./method";
 import type { Model } from "./model";
 
 export const scriptedModel: Model = async (request) => {
   const strings = request.input.judge?.questions.flatMap((q) => q.answer) ?? [];
   const productive = !strings.some((s) => /\bidk\b/i.test(s));
-  const methodId = request.input.onward[0]?.id ?? request.input.pivot[0]?.id ?? "";
-  const grillContext = request.input.grill ?? null;
-  const grill =
-    grillContext !== null
-      ? { questions: [] as string[], frontierEmpty: true }
-      : methodId === GRILL_METHOD_ID
-        ? {
-            questions: [
-              "What have you not yet decided about who this is for?",
-              "What have you not yet decided about what happens first?",
-            ],
-            frontierEmpty: false,
-          }
-        : undefined;
+  const list = request.input.requestType === "pivot" ? request.input.pivot : request.input.onward;
+  const method = list[0];
+  const question = method?.questions[0];
   const first = strings[0];
   return JSON.stringify({
     assessment: {
@@ -34,8 +21,9 @@ export const scriptedModel: Model = async (request) => {
     },
     ideas: first === undefined ? [] : [first],
     pivot: { recommended: false, reason: "Scripted: no pivot." },
-    methodId,
-    lead: "**Scripted lead.**\n\n| Round | Built from |\n| --- | --- |\n| next | your words |",
-    ...(grill === undefined ? {} : { grill }),
+    methodId: method?.id ?? "",
+    questionId: question?.id ?? "",
+    question: question === undefined ? "" : `Scripted: ${question.prompt}`,
+    suggestions: ["Scripted suggestion one", "Scripted suggestion two"],
   });
 };

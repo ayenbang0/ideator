@@ -74,6 +74,44 @@ describe("store hydrate", () => {
     expect(idb.store.has(SESSION_KEY)).toBe(false);
   });
 
+  // If this fails: a version-1 session left over from before the one-question
+  // change is loaded (and crashes the new UI) or destroyed, instead of being
+  // set aside under the backup key for recovery.
+  it("moves a stored version-1 session to the backup key instead of loading or destroying it", async () => {
+    const { useBrainstormStore, SESSION_BACKUP_KEY } = await freshStore();
+    const v1 = {
+      version: 1,
+      id: "old-session",
+      prompt: "Product idea for Aerospace",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      stage: "survey",
+      history: [
+        {
+          id: "r1",
+          methodId: "some-method",
+          stage: "survey",
+          lead: "Look",
+          askedAt: "2026-01-01T00:00:00.000Z",
+          answers: { step1: { kind: "text", text: "old answers" } },
+          skipped: false,
+          assessment: null,
+        },
+      ],
+      pending: null,
+      ideas: [],
+      pivots: [],
+    };
+    idb.store.set(SESSION_KEY, v1);
+
+    await useBrainstormStore.getState().hydrate();
+
+    const state = useBrainstormStore.getState();
+    expect(state.hydrated).toBe(true);
+    expect(state.session).toBeNull();
+    expect(idb.store.get(SESSION_BACKUP_KEY)).toEqual(v1);
+    expect(idb.store.has(SESSION_KEY)).toBe(false);
+  });
+
   // If this fails: an IndexedDB read failure leaves the app stuck on the
   // loading screen forever (hydrated never set) with no surfaced error.
   it("still sets hydrated and surfaces storageError when the IndexedDB read rejects", async () => {

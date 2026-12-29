@@ -13,7 +13,6 @@ export const SURVEY: readonly Method[] = [
     title: "Identifying Your Passions",
     source: { pages: "pp. 29–30", chapter: "Chapter 1: Burn the Cabin Down", exercise: 1 },
     purpose: "Find the terrain that already pulls at you, from your past and your present, before choosing where to search.",
-    lead: "Start with what already draws you: things you loved, things that cost little energy, and things you cannot stop talking about.",
     steps: [
       step("past-and-present-lists", "What have you loved doing, past and present, in each of these areas?", list([
         { id: "dragged-away", label: "Past: things you enjoyed so much you had to be dragged away", min: 1 },
@@ -54,7 +53,6 @@ export const SURVEY: readonly Method[] = [
     title: "A Conversation About Your Passions",
     source: { pages: "pp. 31–32", chapter: "Chapter 1: Burn the Cabin Down", exercise: 2 },
     purpose: "Surface motivations, blockers, and emotional attachments through a slow, escalating conversation.",
-    lead: "Answer one question at a time, honestly and at your own pace; skip anything that feels wrong to answer today.",
     steps: [
       step("ideal-collaborator", "Who would you most want as a collaborator, living or dead?", text()),
       step("lose-track-of-time", "What work makes you lose track of time?", text()),
@@ -83,7 +81,6 @@ export const SURVEY: readonly Method[] = [
     title: "Finding Inspiration Through Attachments",
     source: { pages: "pp. 32–33", chapter: "Chapter 1: Burn the Cabin Down", exercise: 3 },
     purpose: "Let the media, places, and objects you keep returning to reveal a theme you can carry into a project.",
-    lead: "Think of the things that feel like you, the ones you revisit and keep, rather than the ones that merely impress.",
     steps: [
       step("favourite-media", "Which media do you return to often and that feel like you?", list([{ id: "media", label: "Books, films, albums, or artworks you revisit", min: 1 }])),
       step("inspiring-places", "Which places make you feel most yourself?", list([{ id: "places", label: "Places you have visited, frequent, or feel at home in", min: 1 }])),
@@ -108,7 +105,6 @@ export const SURVEY: readonly Method[] = [
     title: "Your Anti-Passions",
     source: { pages: "p. 33", chapter: "Chapter 1: Burn the Cabin Down", exercise: 4 },
     purpose: "Turn the work you do not want into clear boundaries and their positive opposites.",
-    lead: "Say plainly what you do not want to work on; the reasons underneath often point at what you do want.",
     steps: [
       step("disliked-table", "Which creative projects or topics do you not want to work on?", table([
         { id: "disliked-topic", label: "Disliked project or topic", required: true, type: "text" },
@@ -126,7 +122,6 @@ export const SURVEY: readonly Method[] = [
     title: "Your Perspective on Creativity",
     source: { pages: "pp. 33–34", chapter: "Chapter 1: Burn the Cabin Down", exercise: 5 },
     purpose: "Check whether you see ideas as discovered through exploration or as flashes from a lone genius, so later rounds fit how you believe search works.",
-    lead: "Rate each statement as you honestly see it; there is no correct score.",
     steps: [
       step("seven-ratings", "How much do you agree with each statement?", scale([
         {
@@ -170,7 +165,6 @@ export const SURVEY: readonly Method[] = [
     title: "Unlocking New Ideas",
     source: { pages: "pp. 46–47", chapter: "Chapter 2: Originality Ostriches", exercise: 6 },
     purpose: "Feel, in miniature, how the smallest addition changes what a thing could be.",
-    lead: "Pick a shape that feels incomplete, then add only small details, one at a time, without overthinking.",
     steps: [
       step("starting-shape", "Which shape feels incomplete or curious to you?", choice(fixed(["circle", "square", "triangle", "star"]), 1, 1, false)),
       step("first-detail", "Add the smallest first detail to your shape.", sketch(["circle", "square", "triangle", "star"]), { help: "One small addition only." }),
@@ -191,7 +185,6 @@ export const SURVEY: readonly Method[] = [
     title: "The 5% Workshop",
     source: { pages: "pp. 47–48", chapter: "Chapter 2: Originality Ostriches", exercise: 7 },
     purpose: "Start from a proven work and change only a tiny share of it, so novelty sits on a base people already value.",
-    lead: "Choose a work you admire, recreate it as faithfully as you can, then change only about five percent of it.",
     steps: [
       step("chosen-work", "Which admired work will you recreate, and who made it?", fields([
         { id: "work", label: "The work (title)", required: true },
@@ -213,7 +206,6 @@ export const SURVEY: readonly Method[] = [
     title: "Interview Your Hero",
     source: { pages: "pp. 48–49", chapter: "Chapter 2: Originality Ostriches", exercise: 8 },
     purpose: "Build a close model of one admired person's path, decisions, and habits by questioning them on paper.",
-    lead: "Choose someone whose work you want to follow closely, then prepare questions across their whole way of working.",
     steps: [
       step("hero-and-period", "Which hero will you interview, and which part of their work will you focus on?", fields([
         { id: "hero", label: "Hero (living or deceased)", required: true },
@@ -253,7 +245,6 @@ export const SURVEY: readonly Method[] = [
     title: "Silent Spaces in Conversations",
     source: { pages: "pp. 60–61", chapter: "Chapter 3: Bottoms Up!", exercise: 9 },
     purpose: "Train attention on what is missing in conversation — the pauses — and check your reading of them against the other person.",
-    lead: "In your next few ordinary conversations, watch the silences rather than only the words.",
     steps: [
       step("pause-table", "What did you notice about each pause you observed?", table([
         { id: "pause-moment", label: "Pause moment", required: true, type: "text" },
@@ -289,7 +280,6 @@ export const SURVEY: readonly Method[] = [
     title: "Finding Problems in Daily Life",
     source: { pages: "pp. 61–62", chapter: "Chapter 3: Bottoms Up!", exercise: 10 },
     purpose: "Build an evidence-based inventory of real problems from a week of logged friction, before any solutions.",
-    lead: "For one week, log every friction as it happens; the problem, not the solution, is the prize here.",
     steps: [
       step("friction-diary", "What friction, inconvenience, or inefficiency did you hit in each daily activity this week?", list([{ id: "frictions", label: "Daily frictions, logged as they happened", min: 7 }]), { help: "Keep a notebook or phone log and add entries through the week, not from memory at the end." }),
       step("recurring-issues", "Which issues in that diary recur most across the week?", choice(fromStep("friction-diary"), 1, 3, true)),
@@ -309,7 +299,6 @@ export const SURVEY: readonly Method[] = [
     title: "How Negative Spaces Change Our Perception",
     source: { pages: "p. 62", chapter: "Chapter 3: Bottoms Up!", exercise: 11 },
     purpose: "Prove to yourself that framing and absence change meaning, by tracing only the spaces between things.",
-    lead: "Photograph one static scene from many viewpoints, then attend only to the negative spaces in two of the photos.",
     steps: [
       step("photo-set", "Photograph one static scene from at least ten different viewpoints.", photos(10, 20), { help: "Crouch, sidestep, and zoom; vary the angle each time." }),
       step("two-feeling-photos", "Which two photos of that scene make you feel most differently?", choice(fromStep("photo-set"), 2, 2, false), { help: "Pick by their captions, using the feelings each one gives you." }),
@@ -327,7 +316,6 @@ export const SURVEY: readonly Method[] = [
     title: "Object Storytelling",
     source: { pages: "p. 63", chapter: "Chapter 3: Bottoms Up!", exercise: 12 },
     purpose: "Read the wear on an everyday used object as evidence, and learn to infer lives and needs from marks.",
-    lead: "Choose a used, worn everyday object — borrowed, secondhand, or found — and examine it closely.",
     steps: [
       step("chosen-object", "Which used object will you examine, and where did it come from?", fields([
         { id: "object", label: "The object", required: true },
@@ -356,7 +344,6 @@ export const SURVEY: readonly Method[] = [
     title: "Look Outward: A Random Stimulus",
     source: { pages: "pp. 28–29", chapter: "Chapter 1: Burn the Cabin Down" },
     purpose: "When stuck alone, break isolation by exposing yourself to outside material instead of thinking harder.",
-    lead: "Blocked? Do not withdraw further — go and look at something, someone's work, or a place, and bring back what you notice.",
     steps: [
       step("exposure-choice", "What will you expose yourself to next, instead of thinking alone?", choice(fixed(["Someone else's work", "A place", "A conversation", "A random artefact"]), 1, 1, true)),
       step("random-word", "Draw a random word and write down whatever it brings to mind.", combine([
@@ -378,7 +365,6 @@ export const SURVEY: readonly Method[] = [
     title: "Retrace Your Hero's Path",
     source: { pages: "pp. 42–45", chapter: "Chapter 2: Originality Ostriches" },
     purpose: "Learn a hero's underlying choices by recreating one work closely and explaining every choice behind it.",
-    lead: "Pick the person whose work makes you think “I wish I had done that”, and retrace one piece of it choice by choice.",
     steps: [
       step("hero-to-retrace", "Whose work makes you wish you had done it, and which single work or period will you retrace?", fields([
         { id: "hero", label: "Hero", required: true },
@@ -414,7 +400,6 @@ export const SURVEY: readonly Method[] = [
     title: "Listening: Their Own Words",
     source: { pages: "p. 51", chapter: "Chapter 3: Bottoms Up!" },
     purpose: "Let needs surface in people's own exact wording before you interpret or categorise anything.",
-    lead: "Go where people already talk about this area, and collect their exact words first; interpretations come after.",
     steps: [
       step("verbatim-quotes", "Copy the exact words people use about this area, word for word.", table([
         { id: "exact-quote", label: "Exact words, copied word for word", required: true, type: "text" },
@@ -434,7 +419,6 @@ export const SURVEY: readonly Method[] = [
     title: "Close Looking",
     source: { pages: "pp. 55–56", chapter: "Chapter 3: Bottoms Up!" },
     purpose: "Stay with one object, person, or moment long enough for details, patterns, and absences to appear.",
-    lead: "Pick one thing and look at it slowly; describe what is actually there before you explain what it is.",
     steps: [
       step("first-description", "Describe what is actually there, in plain details, before naming what kind of thing it is.", text({ timerSeconds: 120 }), { help: "Look first; categorise later." }),
       step("detail-notes", "Staying with this one thing, what details do you notice one by one?", list([{ id: "details", label: "Details noticed while staying with it", min: 5 }], { timerSeconds: 600 }), { help: "Note behaviours, frictions, and patterns as they appear." }),
@@ -451,7 +435,6 @@ export const SURVEY: readonly Method[] = [
     title: "Mapping Your Knowledge Funnel",
     source: { pages: "pp. 57, 59–60", chapter: "Chapter 3: Bottoms Up!" },
     purpose: "Keep depth in one or two domains and breadth everywhere else, translating far-afield finds back into your core.",
-    lead: "Map where you are deep and where you are wide, then carry each outside find back home to your core domain.",
     steps: [
       step("core-depth", "In which one or two domains do you know the most deeply?", list([{ id: "core-domains", label: "Core domains", min: 1 }])),
       step("breadth-log", "What else do you keep noticing, reading, or hearing about outside that core?", list([{ id: "broad-interests", label: "Broad interests and encounters", min: 3 }])),
@@ -471,7 +454,6 @@ export const SURVEY: readonly Method[] = [
     title: "Where Successful Ideas Clustered",
     source: { pages: "p. 37", chapter: "Chapter 2: Originality Ostriches" },
     purpose: "Use past successes as the map: find where good ideas in this area were actually found before.",
-    lead: "Before searching virgin ground, look at where successful ideas in this area have already clustered.",
     steps: [
       step("past-successes", "Which successful pieces of work in this area can you point to?", list([{ id: "successes", label: "Successful work in this area", min: 2 }])),
       step("source-clues", "Where did each success come from, and what clue came before it?", table([
@@ -491,7 +473,6 @@ export const SURVEY: readonly Method[] = [
     title: "Useful First: Who Wants This, and Why",
     source: { pages: "pp. 35–36", chapter: "Chapter 2: Originality Ostriches" },
     purpose: "Test a direction for utility — who would want it and what draws them — before prizing how new it is.",
-    lead: "Ask the useful question first: who would care about this direction, and what would pull them to it?",
     steps: [
       step("direction-in-words", "State the direction you are considering, in plain words.", text()),
       step("who-and-pull", "Who would want or use that direction, and what would draw them?", fields([
@@ -514,7 +495,6 @@ export const SURVEY: readonly Method[] = [
     title: "Map Your Experiments",
     source: { pages: "pp. 20–21", chapter: "Chapter 1: Burn the Cabin Down" },
     purpose: "See your own explore-then-exploit sequence: what you tried broadly, and where something clicked.",
-    lead: "Lay out the styles, topics, and models you have already tried, in order, and mark where something clicked.",
     steps: [
       step("experiments-tried", "Which styles, topics, and models have you already tried, in rough order?", list([{ id: "experiments", label: "Experiments in order", min: 3 }])),
       step("click-point", "Which one of those felt like it clicked?", choice(fromStep("experiments-tried"), 1, 1, false)),

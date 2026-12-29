@@ -1,112 +1,111 @@
 /**
- * One question card at a time: the agent's lead, then every step of the
- * pending method in order. Owns the draft answers and validates them with
- * validateAnswer before handing a complete set to the caller.
+ * The one pending question: its method for context, the question, the agent's
+ * suggestions, and one answer control. Owns the draft answer and validates it
+ * before handing it to the caller.
  */
 "use client";
 
 import { useState } from "react";
-import { effectiveAnswer, emptyAnswer } from "@/engine/answers";
-import { validateAnswer, type Answer, type OptionSource } from "@/engine/formats";
-import type { Method, Step } from "@/engine/method";
-import { resolveOptions } from "@/engine/options";
+import { methodById } from "@/engine/catalog";
+import { effectiveAnswer, emptyAnswer, withSuggestion } from "@/engine/answers";
+import { validateAnswer, type Answer } from "@/engine/formats";
+import { questionById } from "@/engine/questions";
 import type { Round, Session } from "@/engine/session";
+import { pendingResolver } from "@/engine/transitions";
 import { delayed } from "@/lib/motion";
 import { AnswerField } from "./AnswerField";
 import { Markdown } from "./Markdown";
-import { PrimaryButton, smallButtonClass } from "./ui";
+import { PrimaryButton, pressClass, smallButtonClass } from "./ui";
 
 type Props = {
-  method: Method;
-  pending: Round;
   /** The live session, so step-fed options resolve against real history. */
   session: Session;
+  pending: Round;
   busy: boolean;
-  onSubmit: (answers: Record<string, Answer>) => void;
+  onSubmit: (answer: Answer) => void;
   onSkip: () => void;
 };
 
+const suggestionClass = `${pressClass} flex min-h-11 w-full items-center rounded-[4px] border border-dashed border-border px-3 py-2 text-left text-sm text-fg [overflow-wrap:anywhere] hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50`;
+
 /**
- * The pending method's questions with their draft answers.
- * @precondition `pending` is `session.pending` and `method` is its method;
- *   options from earlier steps resolve against this card's own draft.
+ * The pending question with its draft answer.
+ * @precondition `pending` is `session.pending`; the card is remounted (keyed
+ *   by `pending.id`) for each new question.
  */
-export function QuestionCard({ method, pending, session, busy, onSubmit, onSkip }: Props) {
-  const [draft, setDraft] = useState<Record<string, Answer>>(() =>
-    Object.fromEntries(method.steps.map((s) => [s.id, emptyAnswer(s.format)])),
-  );
+export function QuestionCard({ session, pending, busy, onSubmit, onSkip }: Props) {
+  const method = methodById(pending.methodId);
+  const question = questionById(method, pending.questionId);
+  const [draft, setDraft] = useState<Answer>(() => emptyAnswer(question.format));
   const [errors, setErrors] = useState<string[]>([]);
 
-  /** Options from history plus this card's draft, for one OptionSource. */
-  const resolveForDraft = (source: OptionSource): readonly string[] => resolveOptions(source, session, draft);
-
-  /** The step's answer as shown on screen, which is also what gets submitted. */
-  const answerFor = (step: Step): Answer =>
-    effectiveAnswer(step.format, draft[step.id] ?? emptyAnswer(step.format), resolveForDraft);
+  const resolve = pendingResolver(session, { [question.step.id]: draft });
+  /** The answer as shown on screen, which is also what gets submitted. */
+  const answer = effectiveAnswer(question.format, draft, resolve);
 
   const submit = () => {
-    // Numbered like the headings, so the user can tell which question each problem belongs to.
-    const problems = method.steps.flatMap((step, index) =>
-      validateAnswer(step.format, answerFor(step), resolveForDraft).map((p) => `Question ${index + 1}: ${p}`),
-    );
-    if (problems.length > 0) {
-      setErrors(problems);
-      return;
-    }
-    setErrors([]);
-    onSubmit(Object.fromEntries(method.steps.map((step) => [step.id, answerFor(step)])));
+    const problems = validateAnswer(question.format, answer, resolve);
+    setErrors(problems);
+    if (problems.length === 0) onSubmit(answer);
   };
-
-  const setAnswer = (stepId: string, answer: Answer) => setDraft((d) => ({ ...d, [stepId]: answer }));
 
   return (
     <section aria-label="Current question" data-testid="question-card" method-id={method.id} className="min-w-0">
       <div className="enter-title">
-        <p className="font-display text-xl font-semibold text-accent [overflow-wrap:anywhere]">{method.title}</p>
+        <p className="font-display text-base font-semibold text-accent [overflow-wrap:anywhere]">{method.title}</p>
         <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
           {method.source.chapter} · {method.source.pages}
         </p>
       </div>
       <div className="enter-lead" style={delayed(90)}>
-        {/* A long lead at display size would push the questions screens away. */}
+        <h2 className="sr-only">Question</h2>
+        {/* A long question at display size would push the answer screens away. */}
         <Markdown
-          source={pending.lead}
-          className={`mt-6 max-w-[38rem] font-display leading-snug ${pending.lead.length > 160 ? "text-lg" : "text-[1.7rem]"}`}
+          source={pending.question}
+          className={`mt-5 max-w-[38rem] font-display leading-snug ${pending.question.length > 160 ? "text-lg" : "text-[1.7rem]"}`}
         />
       </div>
-      <p className="enter-rise mt-3 max-w-prose text-muted [overflow-wrap:anywhere]" style={delayed(200)}>
-        {method.purpose}
-      </p>
+      {question.step.help && (
+        <p className="enter-rise mt-3 max-w-prose text-sm text-muted [overflow-wrap:anywhere]" style={delayed(160)}>
+          {question.step.help}
+        </p>
+      )}
 
-      <div className="mt-4 flex flex-col">
-        {method.steps.map((step, index) => (
-          // Steps after the fourth share its delay, so long cards are ready as fast as short ones.
-          <div key={step.id} className="enter-rise min-w-0 py-7" style={delayed(240 + Math.min(index, 3) * 70)}>
-            {index > 0 && (
-              <span aria-hidden="true" className="draw-x -mt-7 mb-7 block h-px bg-border" style={delayed(240 + Math.min(index, 3) * 70)} />
-            )}
-            <h3 className="font-display text-[1.35rem] font-semibold leading-snug [overflow-wrap:anywhere]">
-              {index + 1}. {step.prompt}
-            </h3>
-            {step.help && <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">{step.help}</p>}
-            <div className="mt-3">
-              <AnswerField
-                format={step.format}
-                idPrefix={`${pending.id}-${step.id}`}
-                stepId={step.id}
-                value={answerFor(step)}
-                onChange={(a) => setAnswer(step.id, a)}
-                resolve={resolveForDraft}
-              />
-            </div>
-          </div>
-        ))}
+      {pending.suggestions.length > 0 && (
+        <div className="enter-rise mt-6 max-w-[38rem]" style={delayed(200)}>
+          <p className="text-sm text-muted">Stuck? Take one and make it yours.</p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {pending.suggestions.map((suggestion) => (
+              <li key={suggestion}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setDraft(withSuggestion(answer, suggestion))}
+                  className={suggestionClass}
+                >
+                  {suggestion}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="enter-rise mt-6 min-w-0" style={delayed(240)}>
+        <AnswerField
+          format={question.format}
+          idPrefix={`${pending.id}-${question.step.id}`}
+          stepId={question.step.id}
+          value={answer}
+          onChange={setDraft}
+          resolve={resolve}
+        />
       </div>
 
       <div aria-live="polite">
         {errors.length > 0 && (
           <div role="alert" className="enter-item mt-5 rounded-[4px] border border-danger bg-surface-2 p-3">
-            <p className="text-sm font-semibold text-danger">Please fix these before continuing:</p>
+            <p className="text-sm font-semibold text-danger">Please fix this before continuing:</p>
             <ul className="mt-1 list-disc pl-5 text-sm text-danger">
               {errors.map((e, i) => (
                 <li key={i} className="[overflow-wrap:anywhere]">
@@ -118,12 +117,12 @@ export function QuestionCard({ method, pending, session, busy, onSubmit, onSkip 
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-6">
         <PrimaryButton disabled={busy} onClick={submit}>
-          {busy ? "Sending…" : "Submit answers"}
+          {busy ? "Sending…" : "Next question"}
         </PrimaryButton>
         <button type="button" disabled={busy} onClick={onSkip} className={smallButtonClass}>
-          Skip this question
+          Skip
         </button>
       </div>
     </section>

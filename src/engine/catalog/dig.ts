@@ -14,7 +14,6 @@ export const DIG: readonly Method[] = [
     title: "Past the creative cliff",
     source: { pages: "pp. 122–124, 129", chapter: "Chapter 7 · More Is More" },
     purpose: "Generate far more than feels reasonable and keep going past the point where you feel out of ideas.",
-    lead: "Quantity first, no judging: we are collecting volume, including silly entries.",
     steps: [
       step("burst", "Set a timer and write one idea per line for your guiding question. Aim for quantity only; do not edit or evaluate as you go.", list([
         { id: "first-minutes", label: "First burst", min: 3 },
@@ -32,7 +31,6 @@ export const DIG: readonly Method[] = [
     title: "Mine the neighbourhood",
     source: { pages: "pp. 126–128", chapter: "Chapter 7 · More Is More" },
     purpose: "Stay in one promising region and pull out a set of neighbouring ideas instead of hunting for a single right one.",
-    lead: "Do not lock in the idea you like. Drill around it and collect its neighbours.",
     steps: [
       step("seed-region", "Write down, in your own words, the one promising idea or region you want to stay inside for this round.", text({ multiline: false })),
       step("neighbours", "Write close variants of it: sub-uses, sub-audiences, partial versions, and neighbouring forms it could take.", list([{ id: "neighbour-ideas", label: "Neighbouring ideas", min: 8 }]), { help: "A liked idea is a seed for a family, not an answer. Keep generating siblings until the neighbourhood is thoroughly mined." }),
@@ -47,7 +45,6 @@ export const DIG: readonly Method[] = [
     title: "Reversals and tensions",
     source: { pages: "pp. 128–129", chapter: "Chapter 7 · More Is More" },
     purpose: "Surface the unexpected by listing your assumptions and asking what happens if the opposite were true.",
-    lead: "Look for the tension in the situation: what if the opposite of what you assume were true?",
     steps: [
       step("assumptions", "List assumptions you are making about this problem, then for each one write its opposite and an idea the opposite opens up.", table([
         { id: "assumption", label: "What you are assuming", required: true, type: "text" },
@@ -66,7 +63,6 @@ export const DIG: readonly Method[] = [
     title: "Checklist for effective digging",
     source: { pages: "pp. 131–132", chapter: "Chapter 7 · More Is More" },
     purpose: "Set the stage before generating: prep done, dedicated time and space, evaluation-free rule, frictionless capture.",
-    lead: "Before we dig, set the stage so generation can run without evaluation or rushing.",
     steps: [
       step("prep-done", "Tick everything that is already in place for this digging session.", choice(fixed(["Research and surveying done", "Guiding question written where you can see it", "Relevant constraints noted", "Dedicated time and space set aside", "Evaluation-free rule agreed: we are not evaluating ideas", "A thoughtless way to record every idea is ready", "Other people or tools are involved"]), 4, 7, false), { help: "If something is missing, do that prep step first rather than brainstorming blind. Digging unfolds over days, not in a rushed quarter-hour." }),
       step("session-setup", "Describe this session briefly: when and where you will dig, how you will capture ideas the moment they appear, and who (if anyone) is digging with you.", fields([
@@ -85,7 +81,6 @@ export const DIG: readonly Method[] = [
     title: "Generate as someone else",
     source: { pages: "pp. 132, 125–126", chapter: "Chapter 7 · More Is More" },
     purpose: "Leave your own desk of obvious ideas behind by generating in the voice of another person.",
-    lead: "Change the shovel's direction: generate as if someone else were thinking.",
     steps: [
       step("persona", "Name the person you will generate as — for example a creative hero of yours, or someone who sees this problem completely differently — and note how they would approach it.", fields([
         { id: "persona-name", label: "Who you are generating as", required: true },
@@ -103,7 +98,6 @@ export const DIG: readonly Method[] = [
     title: "Change place, people and process",
     source: { pages: "pp. 132, 144", chapter: "Chapter 7 · More Is More" },
     purpose: "Break a single-hole rut by generating in a new place, with a new grouping, or in a new order.",
-    lead: "One place, one grouping, one order goes stale fast. Change the context and dig again.",
     steps: [
       step("place", "Pick a place to generate in this round that you have not dug in yet.", choice(fixed(["At home", "At work", "In transit", "Outdoors", "In nature", "In a city place", "Somewhere you have never generated before"]), 1, 1, false)),
       step("grouping", "Pick how you will generate this round: alone, in pairs, in a small group, or switching between them.", choice(fixed(["Solo", "In pairs", "Small group", "Group then solo", "Solo then pairs", "Pairs then group, in a new order"]), 1, 1, false)),
@@ -119,7 +113,6 @@ export const DIG: readonly Method[] = [
     title: "Post-it note challenge",
     source: { pages: "pp. 132–133", chapter: "Chapter 7 · More Is More", exercise: 20 },
     purpose: "Fill a whole book of one-idea-per-card answers to your guiding question, cluster them, then fill a second book.",
-    lead: "Gather your cards and put the guiding question where you can see it. Quantity only — no evaluation while you write.",
     steps: [
       step("book-one", "Write one short idea per line, answering your guiding question. Keep going until the first stack feels used up.", list([{ id: "book-1-cards", label: "Book 1 — one idea per card", min: 20 }]), { help: "The book's target is a full book of about 100 cards, then a second book over multiple days — about 200 ideas in total. Write as many more as you can after this first batch; the high bar is what pushes you past the obvious." }),
       step("themes", "Group your cards into themes. Name at least three categories.", list([{ id: "categories", label: "Theme names", min: 3 }]), { help: "Categories are yours to name. If everything sits in one obvious category, that is a signal to keep digging sideways." }),
@@ -136,7 +129,6 @@ export const DIG: readonly Method[] = [
     title: "Idea tweaks",
     source: { pages: "pp. 133–134", chapter: "Chapter 7 · More Is More", exercise: 21 },
     purpose: "Turn one exciting idea into a family of about twelve structurally different variants.",
-    lead: "Pick one idea that excites you and branch it. We are making a set, not polishing a single answer.",
     steps: [
       step("seed-idea", "Write the one promising or exciting idea you will tweak, in your own words.", text({ multiline: false })),
       step("tweak-grid", "For each operation, write the altered version of your idea. Change the structure, not just the wording.", table([
@@ -170,7 +162,6 @@ export const DIG: readonly Method[] = [
     title: "Ideas from the future",
     source: { pages: "pp. 134", chapter: "Chapter 7 · More Is More", exercise: 22 },
     purpose: "Generate backward from a finished future: imagine the perfect solution found, then report how you got there.",
-    lead: "Step into the future where this is already solved, and look back.",
     steps: [
       step("future-voice", "Imagine yourself after you have found the perfect solution. Write in past tense, from that future: how it feels now that it is done, and what it took to get there.", text({ timerSeconds: 120 }), { help: "Stay in the completed-success voice. “I hope” is present-day anxiety; the future self reports what happened." }),
       step("future-ideas", "From that future-self perspective, write down every idea about what the solution looks like.", list([{ id: "future-idea-list", label: "Ideas reported by your future self", min: 5 }])),
@@ -186,7 +177,6 @@ export const DIG: readonly Method[] = [
     title: "Deliberately bad ideas",
     source: { pages: "pp. 135, 145", chapter: "Chapter 7 · More Is More", exercise: 23 },
     purpose: "Generate the worst, most absurd ideas on purpose, find the kernel inside each, and flip the worst into new directions.",
-    lead: "Filters off, no evaluating: this round we are trying to come up with terrible ideas on purpose.",
     steps: [
       step("terrible-ideas", "Brainstorm the worst possible answers to your guiding question — ridiculous, impractical, or counterproductive. Write every one, however absurd it seems.", list([{ id: "bad-idea-list", label: "Terrible ideas", min: 8 }], { timerSeconds: 300 }), { help: "If you want shorter meetings, first brainstorm how to make them longer. Mildly suboptimal does not count; absurdity is allowed and encouraged." }),
       step("kernels", "For each bad idea, note why it fails and any kernel of truth or interesting angle hidden inside it. Flip the worst ones if a reversal suggests itself.", table([
@@ -210,7 +200,6 @@ export const DIG: readonly Method[] = [
     title: "Sample widely first",
     source: { pages: "pp. 137–139", chapter: "Chapter 8 · Search Far and Wide" },
     purpose: "Before narrowing down, experiment across unlike styles and domains so you build a portfolio you can pivot with later.",
-    lead: "Early breadth predicts later depth. Sample unlike territory before you specialise.",
     steps: [
       step("unlike-domains", "Generate ideas by borrowing from three areas that have nothing obvious to do with each other. One idea per line, no judging.", list([
         { id: "domain-one", label: "First unlike area", min: 2 },
@@ -229,7 +218,6 @@ export const DIG: readonly Method[] = [
     title: "Formal turn-taking",
     source: { pages: "pp. 142–145", chapter: "Chapter 8 · Search Far and Wide" },
     purpose: "Give every voice a guaranteed slot in a randomised order, so airtime competition stops eating generation energy.",
-    lead: "No free-for-all: we will take turns in a randomised order, one idea at a time.",
     steps: [
       step("order-method", "Choose how the speaking order will be randomised for this round.", choice(fixed(["Random order with cards", "Random order with a number generator", "Rotate through a roster", "Reverse the usual speaking order"]), 1, 1, false)),
       step("turns", "Write the ideas in turn order, one per turn, making sure every person gets a slot before anyone takes a second.", list([{ id: "in-turn-order", label: "One idea per turn", min: 6 }]), { help: "Quieter contributors often spend their energy timing an entry instead of thinking. A guaranteed turn frees that energy for ideas." }),
@@ -244,7 +232,6 @@ export const DIG: readonly Method[] = [
     title: "Anonymous idea cards",
     source: { pages: "p. 145", chapter: "Chapter 8 · Search Far and Wide" },
     purpose: "Collect ideas without names attached so hesitant contributors share freely and wild ideas stand on their own.",
-    lead: "Submit without your name attached — the idea stands on its own, not on who pitched it.",
     steps: [
       step("collection-method", "Choose how this round's ideas will be collected anonymously.", choice(fixed(["Unnamed cards", "Digital form without names", "Slips in a hat or box", "Shared document with authors hidden"]), 1, 1, false)),
       step("anonymous-ideas", "Write ideas for your guiding question as anonymous cards, one per line. Include the wild ones you would normally hold back.", list([{ id: "anonymous-card-list", label: "Anonymous ideas", min: 8 }])),
@@ -259,7 +246,6 @@ export const DIG: readonly Method[] = [
     title: "“Yes, and” chain",
     source: { pages: "p. 146", chapter: "Chapter 8 · Search Far and Wide" },
     purpose: "Build each idea on the previous one before pitching your own, so reframing reveals new possibilities.",
-    lead: "Accept each idea and build on it before offering your own. We are chaining, not competing.",
     steps: [
       step("chain", "Start from the previous idea in this session and build on it — extend it, bend it, take it somewhere new. One link per line, in order.", list([{ id: "chain-links", label: "Chain, link by link", min: 6 }]), { help: "Every link must accept and build on the one before it before branching. Hearing an idea reframed often reveals directions nobody saw first time." }),
       step("chain-reflection", "Which reframing along the chain changed the direction most? Write what it opened up.", text()),
@@ -274,7 +260,6 @@ export const DIG: readonly Method[] = [
     title: "Let someone else lead",
     source: { pages: "pp. 145–146", chapter: "Chapter 8 · Search Far and Wide" },
     purpose: "Rotate the lead away from the habitual decision-maker so new voices drive and the usual director can just generate.",
-    lead: "Swap roles this round: the usual leader steps back and just contributes.",
     steps: [
       step("new-lead", "Choose who leads this round instead of the person who normally directs.", choice(fixed(["The quietest person", "The most junior person", "Someone who rarely leads", "Rotate the lead each round", "Swap seats with the usual leader"]), 1, 1, false)),
       step("led-ideas", "Generate ideas under the new lead, one per line, no evaluating.", list([{ id: "new-lead-ideas", label: "Ideas under the new lead", min: 5 }])),
@@ -289,7 +274,6 @@ export const DIG: readonly Method[] = [
     title: "Let your eyes wander",
     source: { pages: "pp. 146–147", chapter: "Chapter 8 · Search Far and Wide" },
     purpose: "Deliberately break screen-locked focus in remote sessions by drifting your gaze and letting stray stimuli in.",
-    lead: "Staring at the screen locks thinking in too. This round, wandering eyes are the technique — not disengagement.",
     steps: [
       step("distraction", "Pick a deliberate distraction for this round and set it up before you generate.", choice(fixed(["Look around the room as you think", "Put something strange in your field of view", "Change your background or scene", "Sit facing a window or view outside", "Take the prompt outdoors"]), 1, 1, false)),
       step("wandering-ideas", "Generate ideas while your eyes wander; let whatever catches your gaze bounce into the ideas. One per line.", list([{ id: "wandering-idea-list", label: "Ideas while looking around", min: 5 }])),
@@ -304,7 +288,6 @@ export const DIG: readonly Method[] = [
     title: "King of the mountain",
     source: { pages: "pp. 148–149", chapter: "Chapter 8 · Search Far and Wide", exercise: 24 },
     purpose: "Two full rounds of solo generation with anonymous voting between them, keeping the whole pool while lifting a top three.",
-    lead: "Gather one to three people, ideally from outside your immediate circle, and put your guiding question where everyone can see it.",
     steps: [
       step("round-one-ideas", "Round 1: each person alone writes as many ideas as possible, one per card or line. No evaluating.", list([{ id: "mountain-round-1", label: "Round 1 ideas, written solo", min: 8 }], { timerSeconds: 600 })),
       step("round-one-top-two", "Each person reviews their own ideas and picks their top two to post for the group. Remove duplicates.", choice(fromStep("round-one-ideas"), 1, 2, false)),
@@ -323,7 +306,6 @@ export const DIG: readonly Method[] = [
     title: "Engaging your weak ties",
     source: { pages: "pp. 139–141, 149", chapter: "Chapter 8 · Search Far and Wide", exercise: 25 },
     purpose: "Map your network by tie strength and get a fresh first reaction from someone outside your close circle.",
-    lead: "When stuck, face outward: a friend of a friend usually knows things your close circle does not.",
     steps: [
       step("network-map", "List people in your professional and personal networks, and mark each as a strong tie (close, frequent) or a weak tie (acquaintance, friend of a friend, someone you know not very well).", table([
         { id: "person", label: "Person", required: true, type: "text" },
@@ -358,7 +340,6 @@ export const DIG: readonly Method[] = [
     title: "Excavate the spark",
     source: { pages: "pp. 150–155", chapter: "Chapter 9 · The Spark" },
     purpose: "Preserve your earliest version of an idea verbatim and excavate the rich detail already buried in that kernel.",
-    lead: "Go back to your earliest spark and treat it as the kernel: most of the work is already inside it.",
     steps: [
       step("earliest-spark", "Copy your earliest version of this idea exactly as it first appeared — rough sketch, napkin note, or first sentence. Do not polish it.", fields([
         { id: "spark-verbatim", label: "Your earliest spark, word for word", required: true },
@@ -379,7 +360,6 @@ export const DIG: readonly Method[] = [
     title: "The bootleg tape",
     source: { pages: "pp. 161–162", chapter: "Chapter 9 · The Spark", exercise: 26 },
     purpose: "Immerse yourself in unconventional, loosely related material and develop concepts from whatever sparks.",
-    lead: "Assemble odd material that only loosely connects to your project — random audio, obscure clips, foreign media — then just experience it.",
     steps: [
       step("tape-contents", "List the unconventional material you gathered for your bootleg tape and where it came from.", list([{ id: "tape-materials", label: "Material gathered", min: 3 }]), { help: "Deliberately off-topic and unexpected sources are the point. Familiar, on-topic material is not bootlegging." }),
       step("immersion-notes", "Spend about thirty minutes immersing in the material with no specific goal. Note anything that sparks an idea or stands out as fascinating or unusual.", text({ timerSeconds: 1800 }), { help: "Do not goal-hunt during the immersion; let your eyes and ears wander, then write down what stuck." }),
@@ -395,7 +375,6 @@ export const DIG: readonly Method[] = [
     title: "Sensory overload",
     source: { pages: "p. 162", chapter: "Chapter 9 · The Spark", exercise: 27 },
     purpose: "Experience project-linked stimuli one at a time, then combined, and harvest the ideas each sense evokes.",
-    lead: "Pick a workspace where you can control the sensory environment, and prepare a variety of stimuli tied loosely to your project.",
     steps: [
       step("single-stimuli", "Experience each stimulus on its own for a few minutes and note the ideas and emotions it evokes.", table([
         { id: "ideas-evoked", label: "Ideas evoked", required: true, type: "text" },
@@ -417,7 +396,6 @@ export const DIG: readonly Method[] = [
     title: "Random words",
     source: { pages: "pp. 162–163", chapter: "Chapter 9 · The Spark", exercise: 28 },
     purpose: "Force connections between your project and words you did not choose, several times over.",
-    lead: "A random word you did not pick becomes the prompt: force a connection to your project, however strained.",
     steps: [
       step("random-draw", "Take the drawn word and write every connection you can force between it and your current project, then the ideas those connections suggest.", combine([
         {
@@ -437,7 +415,6 @@ export const DIG: readonly Method[] = [
     title: "Combine unlike things",
     source: { pages: "pp. 146–147, 161–163", chapter: "Chapter 9 · The Spark" },
     purpose: "Inject small randomness by combining drawn settings and qualities that have no business together.",
-    lead: "Draw a setting and a quality, slam them together, and see what your project looks like through the collision.",
     steps: [
       step("combination-draw", "Combine your drawn setting and quality with your guiding question and write the ideas the collision suggests.", combine([
         {

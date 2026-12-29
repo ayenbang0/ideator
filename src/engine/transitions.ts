@@ -7,6 +7,7 @@ import { methodById } from "./catalog/index";
 import { validateAnswer } from "./formats";
 import type { Answer, OptionResolver } from "./formats";
 import { resolveOptions } from "./options";
+import { currentRun, mergeAnswers, questionById } from "./questions";
 import type { Session } from "./session";
 
 /**
@@ -19,7 +20,7 @@ export function createSession(prompt: string, env: { now: Date; id: string }): S
   if (trimmed === "") throw new Error("A starting prompt is required.");
   if (trimmed.length > 500) throw new Error("The starting prompt is too long (500 characters max).");
   return {
-    version: 1,
+    version: 2,
     id: env.id,
     prompt: trimmed,
     createdAt: env.now.toISOString(),
@@ -28,37 +29,34 @@ export function createSession(prompt: string, env: { now: Date; id: string }): S
     pending: null,
     ideas: [],
     pivots: [],
-    grill: null,
   };
 }
 
 /**
- * Move the pending round into history with `answers`, unjudged (`assessment: null`).
+ * The option resolver for the pending question with `draft` typed: earlier
+ * steps of the method's run feed `step` sources.
  *
- * Every step of the pending method must have an answer, no extra steps may be
- * present, and every answer must validate against its step's format. Option
- * sources resolve against the session plus the answers being submitted, so an
- * earlier step of the same round can feed a later `step` source.
- *
- * @throws Error when nothing is pending, a step is missing/extra, or any answer
- *   fails validation. The message lists every problem found.
+ * @throws Error when nothing is pending.
  */
-export function submitAnswers(session: Session, answers: Record<string, Answer>): Session {
+export function pendingResolver(session: Session, draft: Record<string, Answer>): OptionResolver {
+  if (session.pending === null) throw new Error("There is no pending question.");
+  const run = currentRun(session, session.pending.methodId);
+  const answers = mergeAnswers([...run.map((round) => round.answers), draft]);
+  return (source) => resolveOptions(source, session, answers);
+}
+
+/**
+ * Move the pending question into history with `answer`, unjudged
+ * (`assessment: null`), stored under the question's step id.
+ *
+ * @throws Error when nothing is pending or the answer fails the question's
+ *   format. The message lists every problem found.
+ */
+export function submitAnswer(session: Session, answer: Answer): Session {
   if (session.pending === null) throw new Error("There is no pending question to answer.");
-  const method = methodById(session.pending.methodId);
-  const stepIds = new Set(method.steps.map((step) => step.id));
-  const problems: string[] = [
-    ...Object.keys(answers).filter((id) => !stepIds.has(id)).map((id) => `Unknown step “${id}”.`),
-  ];
-  const resolve: OptionResolver = (source) => resolveOptions(source, session, answers);
-  for (const step of method.steps) {
-    const answer = answers[step.id];
-    if (answer === undefined) {
-      problems.push(`Missing answer for “${step.prompt}”.`);
-      continue;
-    }
-    problems.push(...validateAnswer(step.format, answer, resolve).map((p) => `${step.prompt}: ${p}`));
-  }
+  const question = questionById(methodById(session.pending.methodId), session.pending.questionId);
+  const answers = { [question.step.id]: answer };
+  const problems = validateAnswer(question.format, answer, pendingResolver(session, answers));
   if (problems.length > 0) throw new Error(problems.join(" "));
   return {
     ...session,

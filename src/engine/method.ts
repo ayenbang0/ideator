@@ -11,14 +11,8 @@ export const FINAL_METHOD_ID = "final-idea";
 /** The adapted (not-in-the-book) alien-space combination method: two far-apart captured ideas, combined by the user. */
 export const ALIEN_METHOD_ID = "alien-space-combination";
 
-/** The adapted (not-in-the-book) grill-me loop method: rounds of model-generated questions about unsettled decisions. */
+/** The adapted (not-in-the-book) grill-me method: questions about unsettled decisions. */
 export const GRILL_METHOD_ID = "grill-me-decisions";
-
-/** Hard cap on grill-me rounds in one pass; the loop also ends early on an empty frontier. */
-export const GRILL_MAX_ROUNDS = 4;
-
-/** Most independent open questions the model may ask in one grill-me round. */
-export const GRILL_MAX_QUESTIONS = 5;
 
 /** The book's four stages, in order, then the user's own write-up. */
 export const STAGES = ["survey", "grid", "dig", "sift", "final"] as const;
@@ -49,8 +43,6 @@ export type Method = {
   source: { pages: string; chapter: string; exercise?: number };
   /** One sentence: what running it is for. */
   purpose: string;
-  /** Default opening line when the model writes none. */
-  lead: string;
   steps: readonly [Step, ...Step[]];
   /** gate: the director runs it before leaving the stage. unstuck: offered after a pivot. */
   roles: readonly ("gate" | "unstuck")[];

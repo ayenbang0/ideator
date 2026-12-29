@@ -5,7 +5,7 @@ import { restoreLocalAnswers, takeTurn, stripPhotoImages } from "./http-client";
 
 function sessionWithPhoto(): Session {
   return {
-    version: 1,
+    version: 2,
     id: "s1",
     prompt: "Product idea for Aerospace",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -14,16 +14,29 @@ function sessionWithPhoto(): Session {
       {
         id: "r1",
         methodId: "m1",
+        questionId: "step1",
         stage: "survey",
-        lead: "Look",
+        question: "Look",
+        suggestions: [],
         askedAt: "2026-01-01T00:00:00.000Z",
         answers: {
           step1: {
             kind: "photos",
             items: [{ caption: "wing photo", image: "data:image/jpeg;base64,AAAA" }],
           },
-          step2: { kind: "text", text: "keep me" },
         },
+        skipped: false,
+        assessment: null,
+      },
+      {
+        id: "r1b",
+        methodId: "m1",
+        questionId: "step2",
+        stage: "survey",
+        question: "Describe it",
+        suggestions: [],
+        askedAt: "2026-01-01T00:00:30.000Z",
+        answers: { step2: { kind: "text", text: "keep me" } },
         skipped: false,
         assessment: null,
       },
@@ -38,9 +51,8 @@ describe("stripPhotoImages", () => {
   // If this fails: photo image data would leak into /api/turn payloads.
   it("removes image data but keeps captions and other answers", () => {
     const stripped = stripPhotoImages(sessionWithPhoto());
-    const round = stripped.history[0]!;
-    expect(round.answers.step1).toEqual({ kind: "photos", items: [{ caption: "wing photo" }] });
-    expect(round.answers.step2).toEqual({ kind: "text", text: "keep me" });
+    expect(stripped.history[0]!.answers.step1).toEqual({ kind: "photos", items: [{ caption: "wing photo" }] });
+    expect(stripped.history[1]!.answers.step2).toEqual({ kind: "text", text: "keep me" });
   });
 
   // If this fails: stripping mutates the live session, losing stored photos.
@@ -70,8 +82,10 @@ describe("restoreLocalAnswers", () => {
         {
           id: "r2",
           methodId: "m2",
+          questionId: "step1",
           stage: "final",
-          lead: "New",
+          question: "New",
+          suggestions: [],
           askedAt: "2026-01-01T00:01:00.000Z",
           answers: { step1: { kind: "text", text: "server round" } },
           skipped: false,

@@ -3,11 +3,11 @@
  * docs/design.md ("PDF"): a cover carrying the starting prompt and the
  * growth-ring cross-section of the session; then the finished idea in
  * the user's words (or that it is not written yet); the ideas captured,
- * each naming its round; the full history by stage; every pivot.
+ * each naming its round; every question and answer by stage; every pivot.
  *
- * Method titles, book pages and step prompts come from `methodById`, and
- * answers are drawn from `describeAnswer` blocks. The session schema
- * rejects unknown method ids on load, so lookups here never fall back.
+ * Method titles and book pages come from `methodById`, and answers are drawn
+ * from `describeAnswer` blocks. The session schema rejects unknown method and
+ * question ids on load, so lookups here never fall back.
  *
  * Layout: a field notebook. Birch paper, hairlines between sections, a
  * short stage-coloured tick over each heading, and one thin bark strip
@@ -18,8 +18,9 @@ import type { ReactElement } from "react";
 import { LOGO } from "../components/Logo";
 import { methodById } from "../engine/catalog";
 import { describeAnswer } from "../engine/describe-answer";
-import { STAGES, STAGE_LABELS, type Stage } from "../engine/method";
-import { finalRound, type AnsweredRound, type Pivot, type Session } from "../engine/session";
+import { FINAL_METHOD_ID, STAGES, STAGE_LABELS, type Stage } from "../engine/method";
+import { questionById } from "../engine/questions";
+import { finalAnswers, type AnsweredRound, type Pivot, type Session } from "../engine/session";
 import { ringsInput } from "../lib/rings";
 import { AnswerBlocksView, KEEP_TOGETHER_CHARS } from "./answers";
 import barkStripUrl from "./bark-strip.jpg";
@@ -155,78 +156,69 @@ function AssessmentLine({ round }: { round: AnsweredRound }): ReactElement {
   );
 }
 
-/**
- * Steps of a round: prompts from the method, answers drawn as blocks.
- * @precondition `round.methodId` is in the catalog (enforced by the
- *   session schema); answers keyed by steps the method no longer has are
- *   still drawn, without a prompt heading.
- * @param prompts false leaves the step prompts out (the answers' own
- *   labels carry the meaning).
- */
-function RoundSteps({ round, prompts = true }: { round: AnsweredRound; prompts?: boolean }): ReactElement {
-  const method = methodById(round.methodId);
-  if (round.skipped) {
-    return (
-      <View>
-        <RichText style={styles.skipped}>Skipped — this question was skipped.</RichText>
-      </View>
-    );
-  }
-  const known = new Set(method.steps.map((s) => s.id));
-  return (
-    <View>
-      {method.steps.map((step) => {
-        const answer = round.answers[step.id];
-        // A photo or sketch step is kept on one page when the group is
-        // page-sized: left free to split, its prompt can orphan at a
-        // page foot and react-pdf then drops the answer blocks after it.
-        const keepTogether =
-          step.format.kind === "sketch" ||
-          (step.format.kind === "photos" && answer?.kind === "photos" && answer.items.length <= 3);
-        return (
-          <View key={step.id} wrap={!keepTogether}>
-            {prompts && <RichText style={styles.stepPrompt}>{step.prompt}</RichText>}
-            {answer === undefined ? (
-              <Text style={styles.muted}>(no answer)</Text>
-            ) : (
-              <AnswerBlocksView blocks={describeAnswer(answer, step.format)} />
-            )}
-          </View>
-        );
-      })}
-      {Object.entries(round.answers)
-        .filter(([stepId]) => !known.has(stepId))
-        .map(([stepId, answer]) => (
-          <View key={stepId}>
-            <AnswerBlocksView blocks={describeAnswer(answer)} />
-          </View>
-        ))}
-    </View>
-  );
-}
-
-/** One answered round: method, pages, stage, lead, steps and judgment. */
+/** One round: the question, the answer drawn as blocks, and the judgment. */
 function RoundBlock({ round }: { round: AnsweredRound }): ReactElement {
-  const method = methodById(round.methodId);
+  const question = questionById(methodById(round.methodId), round.questionId);
+  const answer = round.answers[question.step.id];
+  // A photo or sketch answer is kept on one page when the group is page-sized:
+  // left free to split, its question can orphan at a page foot and react-pdf
+  // then drops the answer blocks after it.
+  const keepTogether =
+    question.format.kind === "sketch" ||
+    (question.format.kind === "photos" && answer?.kind === "photos" && answer.items.length <= 3);
   return (
     <View style={styles.round}>
-      {/* Kept with what follows, so a title never ends a page alone. */}
-      <View wrap={false} minPresenceAhead={70}>
-        <RichText display style={styles.h2}>
-          {method.title}
-        </RichText>
-        <RichText style={styles.meta}>{`${method.source.pages} · ${method.source.chapter} — ${STAGE_LABELS[round.stage]} — ${formatWhen(round.askedAt)}`}</RichText>
-        <MarkdownPdf source={round.lead} style={styles.lead} />
+      <View wrap={!keepTogether}>
+        <MarkdownPdf source={round.question} style={styles.lead} />
+        {round.skipped ? (
+          <RichText style={styles.skipped}>Skipped — this question was skipped.</RichText>
+        ) : answer === undefined ? (
+          <Text style={styles.muted}>(no answer)</Text>
+        ) : (
+          <AnswerBlocksView blocks={describeAnswer(answer, question.format)} />
+        )}
       </View>
-      <RoundSteps round={round} />
       <AssessmentLine round={round} />
     </View>
   );
 }
 
+/** Consecutive rounds of one method. */
+type Run = [AnsweredRound, ...AnsweredRound[]];
+
+/** `rounds` cut into runs of one method, in order. */
+function runsOf(rounds: readonly AnsweredRound[]): Run[] {
+  const runs: Run[] = [];
+  for (const round of rounds) {
+    const run = runs.at(-1);
+    if (run !== undefined && run[0].methodId === round.methodId) run.push(round);
+    else runs.push([round]);
+  }
+  return runs;
+}
+
+/** One run of a method: its title and pages once, then each of its rounds. */
+function RunBlock({ run }: { run: Run }): ReactElement {
+  const method = methodById(run[0].methodId);
+  return (
+    <View>
+      {/* Kept with what follows, so a title never ends a page alone. */}
+      <View wrap={false} minPresenceAhead={90}>
+        <RichText display style={styles.h2}>
+          {method.title}
+        </RichText>
+        <RichText style={styles.meta}>{`${method.source.pages} · ${method.source.chapter} — ${STAGE_LABELS[run[0].stage]} — ${formatWhen(run[0].askedAt)}`}</RichText>
+      </View>
+      {run.map((round) => (
+        <RoundBlock key={round.id} round={round} />
+      ))}
+    </View>
+  );
+}
+
 function FinishedIdea({ session }: { session: Session }): ReactElement {
-  const round = finalRound(session);
-  if (round === null) {
+  const answers = finalAnswers(session);
+  if (answers === null) {
     return (
       <View style={styles.section}>
         <SectionHeading title="Your finished idea" color={AMBER} />
@@ -237,7 +229,12 @@ function FinishedIdea({ session }: { session: Session }): ReactElement {
   return (
     <View style={styles.section}>
       <SectionHeading title="Your finished idea" color={AMBER} />
-      <RoundSteps round={round} prompts={false} />
+      {methodById(FINAL_METHOD_ID).steps.map((step) => {
+        const answer = answers[step.id];
+        return answer === undefined ? null : (
+          <AnswerBlocksView key={step.id} blocks={describeAnswer(answer, step.format)} />
+        );
+      })}
     </View>
   );
 }
@@ -290,13 +287,13 @@ function HistoryByStage({ session }: { session: Session }): ReactElement {
                 {STAGE_LABELS[stage]}
               </RichText>
             </View>
-            {rounds.map((round) => (
-              <RoundBlock key={round.id} round={round} />
+            {runsOf(rounds).map((run) => (
+              <RunBlock key={run[0].id} run={run} />
             ))}
           </View>
         );
       })}
-      {session.history.length === 0 && <Text style={styles.body}>No rounds have been answered yet.</Text>}
+      {session.history.length === 0 && <Text style={styles.body}>No questions have been answered yet.</Text>}
       {session.pending !== null && (
         <View style={styles.round}>
           <SectionHeading title="Current question" color={STAGE_COLORS[session.pending.stage]} />
@@ -304,12 +301,7 @@ function HistoryByStage({ session }: { session: Session }): ReactElement {
             {methodById(session.pending.methodId).title}
           </RichText>
           <RichText style={styles.meta}>{`${STAGE_LABELS[session.pending.stage]} — awaiting your answer`}</RichText>
-          <MarkdownPdf source={session.pending.lead} style={styles.lead} />
-          {methodById(session.pending.methodId).steps.map((step) => (
-            <RichText key={step.id} style={styles.stepPrompt}>
-              {step.prompt}
-            </RichText>
-          ))}
+          <MarkdownPdf source={session.pending.question} style={styles.lead} />
         </View>
       )}
     </View>
@@ -382,7 +374,7 @@ function Cover({ session }: { session: Session }): ReactElement {
           {session.prompt}
         </RichText>
         <RichText style={styles.coverSub}>
-          {`Ideator brainstorm · started ${formatWhen(session.createdAt)} — ${count(inputs.length, "round")} grown, ${count(pivots, "pivot")}`}
+          {`Ideator brainstorm · started ${formatWhen(session.createdAt)} — ${count(inputs.length, "question")}, ${count(pivots, "pivot")}`}
         </RichText>
         {/* The open ground between title and rings is deliberate. */}
         <View style={{ flexGrow: 1 }} />
@@ -397,7 +389,7 @@ function Cover({ session }: { session: Session }): ReactElement {
                   <View key={stage} style={styles.legendRow}>
                     <View style={[styles.legendSwatch, { backgroundColor: STAGE_COLORS[stage] }]} />
                     <Text style={styles.legendLabel}>{STAGE_LABELS[stage]}</Text>
-                    <Text style={styles.legendCount}>{count(inputs.filter((r) => r.stage === stage).length, "round")}</Text>
+                    <Text style={styles.legendCount}>{count(inputs.filter((r) => r.stage === stage).length, "question")}</Text>
                   </View>
                 ))}
                 {pivots > 0 && (
@@ -416,8 +408,8 @@ function Cover({ session }: { session: Session }): ReactElement {
                       <Line x1={0} y1={3} x2={24} y2={3} stroke={WOOD} strokeWidth={1.4} strokeDasharray="4 3" />
                     </Svg>
                     <View style={{ width: 10 }} />
-                    <Text style={styles.legendLabel}>Dashed — a round was skipped</Text>
-                    <Text style={styles.legendCount}>{count(skipped, "round")}</Text>
+                    <Text style={styles.legendLabel}>Dashed — a question was skipped</Text>
+                    <Text style={styles.legendCount}>{count(skipped, "question")}</Text>
                   </View>
                 )}
                 <View style={styles.legendRule} />
@@ -428,7 +420,7 @@ function Cover({ session }: { session: Session }): ReactElement {
         </View>
         <View style={styles.coverFoot}>
           <Text style={styles.coverFootText}>
-            Inside: your finished idea, the ideas you captured, every round by stage, and the pivots.
+            Inside: your finished idea, the ideas you captured, every question by stage, and the pivots.
           </Text>
         </View>
       </View>

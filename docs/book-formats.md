@@ -457,7 +457,7 @@ Methods adapted from outside the book give no book pages: their source lines say
 - Repeatable: yes
 - Purpose: Turn a vague creative urge into one written guiding question you can steer by.
 
-1. **slots** — Fill in each slot in your own words. Leave a slot blank for now rather than guessing; you will sharpen it later.
+1. **slots** — Your guiding question, one piece at a time
    - Format: fields: Type of project — what kind of thing do you want to make? *, Unique value or meaning — why should it exist, and what sets it apart?, Particular audience — who exactly benefits or cares? *, Context — where and how will it be experienced?, Obstacles — what specific challenges stand in the way?
    - Help: Slots: type of project; the unique value or meaning it offers; the particular audience; the specific context where it will be met; the obstacles in the way.
 2. **question** — Now write your guiding question as one sentence using your slots. A feeling, scene, assignment or fantasy counts as a starting version — write that down instead of forcing a question shape.
@@ -752,9 +752,9 @@ Methods adapted from outside the book give no book pages: their source lines say
 - Repeatable: yes
 - Purpose: Merge concepts from two distant fields by drawing one card from each deck and generating connections fast.
 
-1. **deck-a** — Write at least five short cards from the first field: one idea, concept, topic or problem per line. Use a field you actually know.
+1. **deck-a** — Write a few short cards from the first field: one idea, concept, topic or problem per line. Use a field you actually know.
    - Format: list: Deck A — cards from the first field (min 5)
-2. **deck-b** — Write at least five short cards from a second, distant field, one per line. The more different from Deck A, the better.
+2. **deck-b** — Write a few short cards from a second, distant field, one per line. The more different from Deck A, the better.
    - Format: list: Deck B — cards from the second field (min 5)
 3. **explain** — Explain the drawn pair to each other in writing: for each card, what it is, why it matters, and its context — enough that a reader from the other field genuinely gets it.
    - Format: fields: Deck A card explained *, Deck B card explained *
@@ -1997,11 +1997,11 @@ Methods adapted from outside the book give no book pages: their source lines say
 - Exercise: — (prose technique)
 - Roles: gate
 - Repeatable: no
-- Purpose: Be interviewed in rounds about the decisions your idea leaves unsettled, until no open decision remains or the rounds run out.
+- Purpose: Be asked about the decisions your idea leaves unsettled, one at a time.
 
-1. **decisions** — Answer each question in the opening line, in your own words, one answer per question in order.
+1. **decisions** — Which decision about your idea is still open, and what do you decide?
    - Format: text, multiline
-   - Help: Commit to a decision for each question. Facts you could look up are not asked; decisions are yours.
+   - Help: Commit to a decision. Facts you could look up are not asked; decisions are yours.
 
 ## Write Up Your Idea (`final-idea`)
 
@@ -2010,8 +2010,8 @@ Methods adapted from outside the book give no book pages: their source lines say
 - Chapter: Part IV · Sifting Takeaways
 - Exercise: — (prose technique)
 - Roles: gate
-- Repeatable: yes
+- Repeatable: no
 - Purpose: State your finished idea in your own words: what it is, who it is for, and why it matters.
 
-1. **write-up** — Write up your finished idea. Fill in every field you can; the first five are required.
+1. **write-up** — Your finished idea
    - Format: fields: Name *, The problem *, Who it is for *, How it works *, What makes it new *, Why you care, First steps, Biggest risk

@@ -3,8 +3,8 @@
 Ideator questions you with the methods of *How Great Ideas Happen* — one
 question at a time, through surveying, gridding, digging and sifting —
 until **you** reach your own great idea, then exports the idea and the
-whole brainstorm as a PDF. The agent asks and clarifies; it never supplies
-ideas, examples or options.
+whole brainstorm as a PDF. The agent asks and clarifies, and may offer short
+suggested answers you can take, edit or ignore; it never supplies your idea.
 
 Use it in the browser at **[aydenyang.com/ideator](https://aydenyang.com/ideator)**
 with your own API key (see Providers for the list). There is no account:

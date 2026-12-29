@@ -6,6 +6,7 @@ import { describeAnswer, type AnswerBlock } from "@/engine/describe-answer";
 import { Excerpt } from "./Excerpt";
 import { methodById } from "@/engine/catalog/index";
 import { STAGE_LABELS } from "@/engine/method";
+import { questionById } from "@/engine/questions";
 import type { AnsweredRound } from "@/engine/session";
 import { Markdown } from "./Markdown";
 import { Panel, smallButtonClass } from "./ui";
@@ -128,36 +129,24 @@ function BlockView({ block }: { block: AnswerBlock }) {
   }
 }
 
-/** One round's lead, answers, and judgment. */
+/** One round's question, answer, and judgment. */
 function RoundBody({ round }: { round: AnsweredRound }) {
-  const method = methodById(round.methodId);
+  const question = questionById(methodById(round.methodId), round.questionId);
+  const answer = round.answers[question.step.id];
+  const blocks = answer === undefined ? [] : describeAnswer(answer, question.format);
   return (
     <div className="pb-1">
-      <Markdown source={round.lead} className="mt-1 text-sm text-muted" />
+      <Markdown source={round.question} className="mt-1 text-sm font-medium" />
       {round.skipped ? (
         <p className="mt-1 text-sm text-muted italic">Skipped</p>
-      ) : (
-        <div className="mt-2 flex flex-col gap-2">
-          {method.steps.map((step) => {
-            const answer = round.answers[step.id];
-            if (!answer) return null;
-            const blocks = describeAnswer(answer, step.format);
-            return (
-              <div key={step.id} className="min-w-0">
-                <p className="text-sm font-medium [overflow-wrap:anywhere]">{step.prompt}</p>
-                {blocks.length > 0 ? (
-                  <div className="mt-1 flex flex-col gap-1">
-                    {blocks.map((block, i) => (
-                      <BlockView key={i} block={block} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted">(no answer)</p>
-                )}
-              </div>
-            );
-          })}
+      ) : blocks.length > 0 ? (
+        <div className="mt-2 flex flex-col gap-1">
+          {blocks.map((block, i) => (
+            <BlockView key={i} block={block} />
+          ))}
         </div>
+      ) : (
+        <p className="mt-2 text-sm text-muted">(no answer)</p>
       )}
       {round.assessment && (
         <div className="mt-2 text-sm text-muted">
@@ -199,8 +188,8 @@ const PAGE = 10;
 
 /**
  * Answered rounds, newest first and the newest unfolded: method title and
- * stage, then on unfolding the lead, each step's prompt with its answer drawn
- * from `describeAnswer` blocks, and the assessment.
+ * stage, then on unfolding the question, its answer drawn from
+ * `describeAnswer` blocks, and the assessment.
  * @precondition every round's methodId is in the catalog
  * (the session schema rejects unknown ids on load).
  */

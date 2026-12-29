@@ -1,22 +1,20 @@
 /**
- * The director: which methods may run next and stage readiness. Pure over the
- * catalog and the session. Productivity judgments live in `productivity.ts`.
+ * The director: which methods may ask the next question. Pure over the
+ * catalog and the session. Productivity judgments live in `productivity.ts`,
+ * stage budgets in `pacing.ts`.
  */
 import { METHODS, methodById } from "./catalog/index";
 import { ALIEN_METHOD_ID, FINAL_METHOD_ID, STAGES, optionSources } from "./method";
-import type { Method, Stage } from "./method";
+import type { Method } from "./method";
 import { resolveOptions } from "./options";
+import { currentRun, openQuestions } from "./questions";
 import type { AnsweredRound, Session } from "./session";
 
 /** Unproductive answers in a row (since the last pivot) that force a pivot. */
 export const PIVOT_AFTER = 3;
 
-const PRODUCTIVE_NEEDED: Record<Exclude<Stage, "final">, number> = {
-  survey: 4,
-  grid: 3,
-  dig: 4,
-  sift: 3,
-};
+/** Questions one run of a method may ask before the session moves on; the write-up is uncapped. */
+export const RUN_MAX = 3;
 
 /**
  * The last history round, or null while nothing has been answered.
@@ -35,19 +33,33 @@ function answeredMethodIds(session: Session): Set<string> {
 }
 
 /**
- * May `method` run next in `session`? Every external option source must resolve
- * to enough items, it must not be the method of the last round, and a
- * non-repeatable method already answered once is not offered again. `step`
- * sources inside the method are always fine.
+ * May a new run of `method` start in `session`? Every external option source
+ * must resolve to enough items, some question must be open, it must not be the
+ * method of the last round, and a non-repeatable method already answered once
+ * is not offered again. `step` sources inside the method are always fine.
  */
 export function isEligible(method: Method, session: Session): boolean {
   const last = lastRound(session);
   if (last !== null && last.methodId === method.id) return false;
   if (!method.repeatable && answeredMethodIds(session).has(method.id)) return false;
   if (session.ideas.length < (method.minIdeas ?? 0)) return false;
+  if (openQuestions(session, method).length === 0) return false;
   return optionSources(method)
     .filter((req) => req.source.from !== "step")
     .every((req) => resolveOptions(req.source, session, {}).length >= req.needed);
+}
+
+/**
+ * The method whose run the next plain question may continue: the last round's,
+ * when that round was answered in the current stage, the run is under
+ * `RUN_MAX` (the write-up has no cap) and a question is still open.
+ */
+export function continuing(session: Session): Method | null {
+  const last = lastRound(session);
+  if (last === null || last.skipped || last.stage !== session.stage) return null;
+  const method = methodById(last.methodId);
+  if (method.id !== FINAL_METHOD_ID && currentRun(session, method.id).length >= RUN_MAX) return null;
+  return openQuestions(session, method).length > 0 ? method : null;
 }
 
 /**
@@ -64,11 +76,9 @@ function lastUsedAt(session: Session, methodId: string): number {
 }
 
 /**
- * The stage's eligible methods to run next: unanswered gates first (catalog
+ * The stage's eligible methods to start next: unanswered gates first (catalog
  * order, at most three), otherwise least-recently-used first, avoiding the
  * last round's first-step kind, at most five.
- *
- * @precondition at least one method of `session.stage` is eligible.
  */
 function onwardCandidates(session: Session): Method[] {
   const eligible = METHODS.filter((m) => m.stage === session.stage && isEligible(m, session));
@@ -94,8 +104,6 @@ function onwardCandidates(session: Session): Method[] {
  * first (another chapter than the last round, not run in the last three
  * rounds), then other eligible methods of the current stage. When none of
  * those qualify, every eligible method of this or an earlier stage.
- *
- * @precondition at least one method of this or an earlier stage is eligible.
  */
 function pivotCandidates(session: Session): Method[] {
   const stageOrder = STAGES.indexOf(session.stage);
@@ -132,44 +140,30 @@ function requireNonEmpty(list: readonly Method[], what: string): [Method, ...Met
 }
 
 /**
- * The methods the director may offer next: `onward` continues the current
- * stage, `pivot` changes chapter (unstuck methods of this or earlier stages
- * first). Both lists are non-empty; neither offers the last round's method.
- * Stage `final` offers only the final-idea method onward, and the Sifting
- * unstuck methods as pivot.
+ * The methods that may ask the next question: `onward` stays in the current
+ * stage (the run in progress first, when it may continue), `pivot` changes
+ * chapter (unstuck methods first). Both lists are non-empty and every method
+ * in them has an open question. In stage `final` onward is the write-up while
+ * it has open questions, then the Sifting unstuck methods.
  *
  * @throws Error when no eligible onward or pivot method exists for the session.
  */
 export function candidates(session: Session): { onward: [Method, ...Method[]]; pivot: [Method, ...Method[]] } {
+  let onward: Method[];
+  let pivot: Method[];
   if (session.stage === "final") {
     const siftUnstuck = METHODS.filter(
       (m) => m.stage === "sift" && m.roles.includes("unstuck") && isEligible(m, session),
-    );
-    const pivot = siftUnstuck.length > 0
-      ? siftUnstuck.slice(0, 5)
-      : METHODS.filter((m) => STAGES.indexOf(m.stage) <= STAGES.indexOf("final") && isEligible(m, session)).slice(0, 5);
-    return { onward: [methodById(FINAL_METHOD_ID)], pivot: requireNonEmpty(pivot, "pivot") };
+    ).slice(0, 5);
+    pivot = siftUnstuck.length > 0 ? siftUnstuck : METHODS.filter((m) => isEligible(m, session)).slice(0, 5);
+    const final = methodById(FINAL_METHOD_ID);
+    onward = openQuestions(session, final).length > 0 ? [final] : pivot;
+  } else {
+    onward = onwardCandidates(session);
+    pivot = pivotCandidates(session);
   }
-  return {
-    onward: requireNonEmpty(onwardCandidates(session), "onward"),
-    pivot: requireNonEmpty(pivotCandidates(session), "pivot"),
-  };
-}
-
-/**
- * May the user move on from the current stage? All of the stage's gates must
- * be answered (not skipped) and the stage must have enough productive rounds
- * (survey 4, grid 3, dig 4, sift 3). Never true for `final`.
- */
-export function stageReady(session: Session): boolean {
-  if (session.stage === "final") return false;
-  const answered = answeredMethodIds(session);
-  const gatesAnswered = METHODS
-    .filter((m) => m.stage === session.stage && m.roles.includes("gate"))
-    .every((m) => answered.has(m.id));
-  if (!gatesAnswered) return false;
-  const productive = session.history.filter(
-    (r) => r.stage === session.stage && r.assessment?.productive === true,
-  ).length;
-  return productive >= PRODUCTIVE_NEEDED[session.stage];
+  // The write-up resumes as soon as a detour taken during it is answered.
+  const current = session.stage === "final" ? null : continuing(session);
+  if (current !== null) onward = [current, ...onward.filter((m) => m !== current)];
+  return { onward: requireNonEmpty(onward, "onward"), pivot: requireNonEmpty(pivot, "pivot") };
 }

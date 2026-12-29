@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { METHODS, methodById } from "../engine/catalog";
 import { FORMAT_KINDS, type Answer, type AnswerFormat, type FormatKind } from "../engine/formats";
 import { FINAL_METHOD_ID, type Method } from "../engine/method";
+import { questionsOfMethod, type Question } from "../engine/questions";
 import type { AnsweredRound, Session } from "../engine/session";
 import { breakLongTokens, cleanPdfText, isCovered, REPLACEMENT_CHAR, SOFT_HYPHEN } from "./fonts";
 import { SessionDocument } from "./SessionDocument";
@@ -121,13 +122,13 @@ function answerFor(format: AnswerFormat, expected: string[]): Answer {
   }
 }
 
-function findStep(kind: FormatKind): { method: Method; stepId: string; format: AnswerFormat } {
+function findQuestion(kind: FormatKind): { method: Method; question: Question } {
   for (const method of METHODS) {
-    for (const step of method.steps) {
-      if (step.format.kind === kind) return { method, stepId: step.id, format: step.format };
+    for (const question of questionsOfMethod(method)) {
+      if (question.format.kind === kind) return { method, question };
     }
   }
-  throw new Error(`Catalog has no ${kind} step for the PDF fixture`);
+  throw new Error(`Catalog has no ${kind} question for the PDF fixture`);
 }
 
 function buildFixture(): { session: Session; expected: string[]; textMethodTitle: string; textMethodPages: string } {
@@ -145,11 +146,11 @@ function buildFixture(): { session: Session; expected: string[]; textMethodTitle
   let textMethodPages = "";
   let textQuote = "";
   for (const kind of FORMAT_KINDS) {
-    const { method, stepId, format } = findStep(kind);
-    const answer = answerFor(format, expected);
-    const lead = marker(`lead${kind}`);
+    const { method, question } = findQuestion(kind);
+    const answer = answerFor(question.format, expected);
+    const asked = marker(`question${kind}`);
     const reason = marker(`judgment${kind}`);
-    expected.push(lead, reason, method.title, method.source.pages);
+    expected.push(asked, reason, method.title, method.source.pages);
     const id = `round-${kind}`;
     if (kind === "text") {
       textRoundId = id;
@@ -161,73 +162,86 @@ function buildFixture(): { session: Session; expected: string[]; textMethodTitle
     history.push({
       id,
       methodId: method.id,
+      questionId: question.id,
       stage: method.stage,
-      lead,
+      question: asked,
+      suggestions: [],
       askedAt: stamp(),
-      answers: { [stepId]: answer },
+      answers: { [question.step.id]: answer },
       skipped: false,
       assessment: { productive: true, reason },
     });
   }
 
-  // A skipped round still exports its lead and judgment.
-  const skippedLead = marker("skippedlead");
+  // A skipped round still exports its question and judgment.
+  const skippedQuestion = marker("skippedquestion");
   const skippedReason = marker("skippedreason");
-  expected.push(skippedLead, skippedReason, "Skipped");
+  expected.push(skippedQuestion, skippedReason, "Skipped");
   const textMethod = history.length > 0 ? methodById(history[0]!.methodId) : methodById(FINAL_METHOD_ID);
+  const textQuestion = questionsOfMethod(textMethod)[0]!;
   history.push({
     id: "round-skipped",
     methodId: textMethod.id,
+    questionId: textQuestion.id,
     stage: textMethod.stage,
-    lead: skippedLead,
+    question: skippedQuestion,
+    suggestions: [],
     askedAt: stamp(),
     answers: {},
     skipped: true,
     assessment: { productive: false, reason: skippedReason },
   });
 
-  // The finished idea, in the user's words.
+  // The finished idea, in the user's words: one round per write-up
+  // question, merged by step id in the PDF's finished-idea section.
   const finalMethod = methodById(FINAL_METHOD_ID);
-  const finalAnswers: Record<string, Answer> = {};
   let finalQuote = "";
-  for (const step of finalMethod.steps) {
-    finalAnswers[step.id] = answerFor(step.format, expected);
-    if (step.format.kind === "fields") {
-      const first = step.format.fields[0];
-      if (first !== undefined) finalQuote = (finalAnswers[step.id] as Extract<Answer, { kind: "fields" }>).values[first.id] ?? "";
+  let finalRoundId = "";
+  questionsOfMethod(finalMethod).forEach((question, i) => {
+    const answer = answerFor(question.format, expected);
+    const asked = marker(`finalquestion${i}`);
+    const reason = marker(`finaljudgment${i}`);
+    expected.push(asked, reason);
+    const id = `round-final-${i}`;
+    if (i === 0) {
+      finalRoundId = id;
+      if (answer.kind === "fields") {
+        const first = question.format.kind === "fields" ? question.format.fields[0] : undefined;
+        if (first !== undefined) finalQuote = answer.values[first.id] ?? "";
+        expected.push(finalQuote);
+      }
     }
-  }
-  const finalLead = marker("finallead");
-  const finalJudgment = marker("finaljudgment");
-  expected.push(finalLead, finalJudgment, finalQuote);
-  history.push({
-    id: "round-final",
-    methodId: FINAL_METHOD_ID,
-    stage: "final",
-    lead: finalLead,
-    askedAt: stamp(),
-    answers: finalAnswers,
-    skipped: false,
-    assessment: { productive: true, reason: finalJudgment },
+    history.push({
+      id,
+      methodId: FINAL_METHOD_ID,
+      questionId: question.id,
+      stage: "final",
+      question: asked,
+      suggestions: [],
+      askedAt: stamp(),
+      answers: { [question.step.id]: answer },
+      skipped: false,
+      assessment: { productive: true, reason },
+    });
   });
 
   const orphanQuote = marker("orphanidea");
   const pivotReason = marker("pivotreason");
   expected.push(textQuote, orphanQuote, pivotReason);
-  const pendingLead = marker("pendinglead");
-  expected.push(pendingLead);
+  const pendingQuestion = marker("pendingquestion");
+  expected.push(pendingQuestion);
 
   const session: Session = {
-    version: 1,
+    version: 2,
     id: "pdf-fixture-session",
     prompt: `Aerospace idea ${marker("prompttoken")} 🚀`,
     createdAt: "2026-01-02T09:30:00.000Z",
     stage: "final",
     history,
-    pending: { id: "round-pending", methodId: textMethod.id, stage: textMethod.stage, lead: pendingLead, askedAt: stamp() },
+    pending: { id: "round-pending", methodId: textMethod.id, questionId: textQuestion.id, stage: textMethod.stage, question: pendingQuestion, suggestions: [], askedAt: stamp() },
     ideas: [
       { id: "idea-1", roundId: textRoundId, quote: textQuote },
-      { id: "idea-2", roundId: "round-final", quote: finalQuote },
+      { id: "idea-2", roundId: finalRoundId, quote: finalQuote },
       { id: "idea-3", roundId: "missing-round", quote: orphanQuote },
     ],
     pivots: [
@@ -307,10 +321,11 @@ describe("SessionDocument PDF rendering", () => {
   it("draws the cover rings legend with the session's own counts", async () => {
     const { session } = buildFixture();
     const text = normalizeExtracted(await extractText(await renderToBuffer(<SessionDocument session={session} />)));
-    expect(containsText(text, `${session.history.length} rounds grown`)).toBe(true);
+    expect(containsText(text, `${session.history.length} questions`)).toBe(true);
     expect(containsText(text, "1 pivot")).toBe(true);
     expect(containsText(text, "A knot — the brainstorm changed direction")).toBe(true);
-    expect(containsText(text, "Dashed — a round was skipped")).toBe(true);
+    expect(containsText(text, "Dashed — a question was skipped")).toBe(true);
+    expect(containsText(text, "One ring for every question you answered.")).toBe(true);
   }, 120_000);
 
   // If this fails: the "not written yet" state or empty sections wrongly
@@ -378,10 +393,10 @@ describe("long exports", () => {
 
 describe("agent Markdown in the PDF", () => {
   // If this fails: tables, checklists or bold from the agent export as raw markup.
-  it("draws lead markup instead of printing it", async () => {
+  it("draws question markup instead of printing it", async () => {
     const { session } = buildFixture();
-    const lead = "**Bolded** opening\n\n| Headcell | Other |\n| --- | --- |\n| bodycell | *slanted* |\n\n- [x] taskdone\n\n1. numbered";
-    const marked: Session = { ...session, history: session.history.map((r, i) => (i === 0 ? { ...r, lead } : r)) };
+    const question = "**Bolded** opening\n\n| Headcell | Other |\n| --- | --- |\n| bodycell | *slanted* |\n\n- [x] taskdone\n\n1. numbered";
+    const marked: Session = { ...session, history: session.history.map((r, i) => (i === 0 ? { ...r, question } : r)) };
     const text = normalizeExtracted(await extractText(await renderToBuffer(<SessionDocument session={marked} />)));
     for (const word of ["Bolded", "Headcell", "bodycell", "slanted", "taskdone", "numbered"]) {
       expect(text).toContain(word);

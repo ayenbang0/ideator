@@ -1,6 +1,5 @@
 /** Wire contract between the browser app and the server routes. */
 import { z } from "zod";
-import { STAGES } from "./method";
 import { SessionSchema } from "./session";
 
 /** Providers called from the browser with the user's own API key. */
@@ -64,8 +63,8 @@ export const TurnRequestSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("pivot"), reason: z.string().trim().max(500).optional() }),
   /** Run a method the user picked from the toolkit, replacing any pending question. */
   z.object({ type: z.literal("method"), methodId: z.string().min(1).max(100) }),
-  /** Move to another stage and ask its first question. */
-  z.object({ type: z.literal("stage"), stage: z.enum(STAGES) }),
+  /** Skip the remaining stages and start the write-up. */
+  z.object({ type: z.literal("finish") }),
 ]);
 export type TurnRequest = z.infer<typeof TurnRequestSchema>;
 

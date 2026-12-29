@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSession, submitAnswers } from "./transitions";
+import { createSession, skipPending, submitAnswer } from "./transitions";
+import { questionById } from "./questions";
 import { candidates } from "./director";
 import { stuckStreak } from "./productivity";
 import { scriptedModel } from "./scripted";
@@ -26,7 +27,6 @@ const fx = vi.hoisted(() => {
     title: `Title ${id}`,
     source: { pages: "p. 1", chapter },
     purpose: `Purpose of ${id}`,
-    lead: `Lead for ${id}`,
     steps: [{ id: "q1", prompt: `Question for ${id}`, format }],
     roles: opts.roles ?? [],
     stuckSignal: `Stuck signal for ${id}`,
@@ -88,14 +88,16 @@ let roundCounter = 0;
 function answered(
   methodId: string,
   answers: AnsweredRound["answers"],
-  opts: { productive?: boolean | null; skipped?: boolean } = {},
+  opts: { productive?: boolean | null; skipped?: boolean; questionId?: string } = {},
 ): AnsweredRound {
   roundCounter++;
   return {
     id: `r${roundCounter}`,
     methodId,
+    questionId: opts.questionId ?? "q1",
     stage: (fx.byId.get(methodId)?.stage ?? "survey") as Stage,
-    lead: "",
+    question: "Question?",
+    suggestions: [],
     askedAt: "2026-01-01T00:00:00.000Z",
     answers,
     skipped: opts.skipped ?? false,
@@ -115,7 +117,9 @@ type Output = {
   ideas: string[];
   pivot: { recommended: boolean; reason: string };
   methodId: string;
-  lead: string;
+  questionId: string;
+  question: string;
+  suggestions: string[];
 };
 
 function modelReturning(output: Output | ((input: Parameters<Model>[0]["input"]) => Output)): Model {
@@ -128,23 +132,23 @@ function defaultOutput(overrides: Partial<Output> = {}): Output {
     ideas: [],
     pivot: { recommended: false, reason: "fine" },
     methodId: "",
-    lead: "Model lead.",
+    questionId: "",
+    question: "Model question.",
+    suggestions: [],
     ...overrides,
   };
 }
 
+// If this fails: the fixture must answer exactly the pending question in its (possibly narrowed) format, or submitAnswer rejects a correct flow.
 function answerForPending(session: Session, value: string) {
-  const method = fx.byId.get(session.pending!.methodId)!;
-  const answers: AnsweredRound["answers"] = {};
-  for (const step of method.steps) {
-    const f = step.format;
-    if (f.kind === "text") answers[step.id] = { kind: "text", text: value };
-    else if (f.kind === "fields") answers[step.id] = { kind: "fields", values: { f1: value } };
-    else if (f.kind === "list") answers[step.id] = { kind: "list", sections: { sec: [value] } };
-    else if (f.kind === "scale") answers[step.id] = { kind: "scale", values: { st1: 3 } };
-    else throw new Error(`fixture has no answer builder for ${f.kind}`);
-  }
-  return answers;
+  const pending = session.pending!;
+  const question = questionById(fx.byId.get(pending.methodId)!, pending.questionId);
+  const f = question.format;
+  if (f.kind === "text") return { kind: "text" as const, text: value };
+  if (f.kind === "fields") return { kind: "fields" as const, values: Object.fromEntries(f.fields.map((field) => [field.id, value])) };
+  if (f.kind === "list") return { kind: "list" as const, sections: Object.fromEntries(f.sections.map((s) => [s.id, [value]])) };
+  if (f.kind === "scale") return { kind: "scale" as const, values: Object.fromEntries(f.statements.map((s) => [s.id, 3])) };
+  throw new Error(`fixture has no answer builder for ${f.kind}`);
 }
 
 const text = (t: string) => ({ kind: "text" as const, text: t });
@@ -178,7 +182,7 @@ describe("stuck streak pivot", () => {
     let s = baseSession();
     s = await runTurn(s, { type: "next" }, scriptedModel, env());
     for (let round = 1; round <= 3; round++) {
-      s = submitAnswers(s, answerForPending(s, "idk"));
+      s = submitAnswer(s, answerForPending(s, "idk"));
       const expectedPivot = candidates(s).pivot[0].id;
       s = await runTurn(s, { type: "next" }, scriptedModel, env());
       if (round < 3) {
@@ -202,7 +206,7 @@ describe("stuck streak pivot", () => {
       ],
     });
     s = await runTurn(s, { type: "next" }, scriptedModel, env());
-    s = submitAnswers(s, answerForPending(s, goodText));
+    s = submitAnswer(s, answerForPending(s, goodText));
     s = await runTurn(s, { type: "next" }, scriptedModel, env());
     expect(s.pivots).toHaveLength(0);
   });
@@ -322,7 +326,7 @@ describe("pivot triggers", () => {
     let s = baseSession();
     s = await runTurn(s, { type: "next" }, scriptedModel, env());
     const pendingMethod = s.pending!.methodId;
-    const withSkip = { ...s, history: [...s.history, answered(pendingMethod, {}, { skipped: true })], pending: null };
+    const withSkip = skipPending(s);
     const expected = candidates(withSkip).pivot[0].id;
     const out = await runTurn(s, { type: "pivot", reason: "too technical" }, scriptedModel, env());
     expect(out.history[out.history.length - 1]).toMatchObject({ methodId: pendingMethod, skipped: true });
@@ -368,25 +372,30 @@ describe("pivot triggers", () => {
     expect(out.history[out.history.length - 1].skipped).toBe(true);
   });
 
-  // If this fails: a stage request must set the stage and ask from the new stage without pivoting.
-  it("stage request sets the stage and asks from it", async () => {
-    const s = baseSession();
-    const out = await runTurn(s, { type: "stage", stage: "grid" }, scriptedModel, env());
-    expect(out.stage).toBe("grid");
-    expect(out.pending!.stage).toBe("grid");
+  // If this fails: a finish request must jump straight to the write-up (skipping any pending question) without recording a pivot.
+  it("finish jumps to the write-up and skips the pending question", async () => {
+    let s = baseSession();
+    s = await runTurn(s, { type: "next" }, scriptedModel, env());
+    const pendingMethod = s.pending!.methodId;
+    const out = await runTurn(s, { type: "finish" }, scriptedModel, env());
+    expect(out.stage).toBe("final");
+    expect(out.pending!.stage).toBe("final");
+    expect(out.pending!.methodId).toBe("final-idea");
+    expect(out.history[out.history.length - 1]).toMatchObject({ methodId: pendingMethod, skipped: true });
     expect(out.pivots).toHaveLength(0);
   });
 });
 
-describe("method choice enforcement", () => {
-  // If this fails: a methodId outside the onward list must be replaced by the list's first entry and its catalog lead.
-  it("replaces an out-of-list methodId with onward[0] and its lead", async () => {
+describe("question choice enforcement", () => {
+  // If this fails: a methodId/questionId the model was not offered must be replaced by onward[0]'s first open question in catalog words.
+  it("replaces an out-of-list method with onward[0] and its catalog question", async () => {
     const s = baseSession({ history: [answered("s-text-gate", { q1: text(goodText) })] });
     const expected = candidates(s).onward[0];
-    const model = modelReturning(defaultOutput({ methodId: "s-unstuck-a", lead: "Model lead that must be dropped." }));
+    const model = modelReturning(defaultOutput({ methodId: "s-unstuck-a", questionId: "q1", question: "Model question that must be dropped." }));
     const out = await runTurn(s, { type: "next" }, model, env());
     expect(out.pending!.methodId).toBe(expected.id);
-    expect(out.pending!.lead).toBe(expected.lead);
+    expect(out.pending!.questionId).toBe("q1");
+    expect(out.pending!.question).toBe(expected.steps[0].prompt);
   });
 
   // If this fails: a completely bogus methodId must also be replaced, never stored.
@@ -397,22 +406,111 @@ describe("method choice enforcement", () => {
     expect(out.pending!.methodId).toBe(expected.id);
   });
 
-  // If this fails: an in-list methodId must be honored with the model's lead.
-  it("honors an in-list methodId with the model lead", async () => {
+  // If this fails: an offered methodId naming an open questionId must be honored with the model's question wording.
+  it("honors an offered method and open question with the model wording", async () => {
     const s = baseSession({ history: [answered("s-text-gate", { q1: text(goodText) })] });
     const target = candidates(s).onward[1];
-    const model = modelReturning(defaultOutput({ methodId: target.id, lead: "Nice bridge sentence." }));
+    const model = modelReturning((input) =>
+      defaultOutput({ methodId: target.id, questionId: input.onward[1].questions[0].id, question: "Nice bridge question?" }),
+    );
     const out = await runTurn(s, { type: "next" }, model, env());
     expect(out.pending!.methodId).toBe(target.id);
-    expect(out.pending!.lead).toBe("Nice bridge sentence.");
+    expect(out.pending!.question).toBe("Nice bridge question?");
   });
 
-  // If this fails: leads over 600 characters must be truncated before storage.
-  it("truncates lead to 600 characters", async () => {
+  // If this fails: questions over 600 characters must be truncated before storage.
+  it("truncates question to 600 characters", async () => {
     const s = baseSession({ history: [answered("s-text-gate", { q1: text(goodText) })] });
-    const model = modelReturning((input) => defaultOutput({ methodId: input.onward[0].id, lead: "x".repeat(700) }));
+    const model = modelReturning((input) =>
+      defaultOutput({ methodId: input.onward[0].id, questionId: input.onward[0].questions[0].id, question: "x".repeat(700) }),
+    );
     const out = await runTurn(s, { type: "next" }, model, env());
-    expect(out.pending!.lead.length).toBeLessThanOrEqual(600);
+    expect(out.pending!.question.length).toBeLessThanOrEqual(600);
+  });
+
+  // If this fails: naming an offered method with a questionId that is not open must fall back to the first open question in catalog words.
+  it("falls back to the first open question when the named question is not open", async () => {
+    const s = baseSession({ history: [answered("s-text-gate", { q1: text(goodText) })] });
+    const expected = candidates(s).onward[0];
+    const model = modelReturning((input) =>
+      defaultOutput({ methodId: input.onward[0].id, questionId: "bogus", question: "Model question that must be dropped." }),
+    );
+    const out = await runTurn(s, { type: "next" }, model, env());
+    expect(out.pending!.methodId).toBe(expected.id);
+    expect(out.pending!.questionId).toBe(expected.steps[0].id);
+    expect(out.pending!.question).toBe(expected.steps[0].prompt);
+  });
+});
+
+describe("suggestions", () => {
+  // If this fails: model suggestions for a text question it named must be kept trimmed, blanks and repeats dropped, capped at 3.
+  it("keeps trimmed deduped suggestions capped at 3 for a named text question", async () => {
+    const s = baseSession();
+    const model = modelReturning((input) =>
+      defaultOutput({
+        methodId: input.onward[0].id,
+        questionId: input.onward[0].questions[0].id,
+        question: "What next?",
+        suggestions: ["  alpha hint ", "", "alpha hint", "beta hint", "gamma hint", "delta hint"],
+      }),
+    );
+    const out = await runTurn(s, { type: "next" }, model, env());
+    expect(out.pending!.suggestions).toEqual(["alpha hint", "beta hint", "gamma hint"]);
+  });
+
+  // If this fails: an over-long suggestion must be cut to the session limit before storage.
+  it("cuts suggestions to 200 characters", async () => {
+    const s = baseSession();
+    const model = modelReturning((input) =>
+      defaultOutput({ methodId: input.onward[0].id, questionId: input.onward[0].questions[0].id, suggestions: ["y".repeat(250)] }),
+    );
+    const out = await runTurn(s, { type: "next" }, model, env());
+    expect(out.pending!.suggestions).toEqual(["y".repeat(200)]);
+  });
+
+  // If this fails: fields and list questions take word suggestions just like text, so they must be kept too.
+  it("keeps suggestions for named fields and list questions", async () => {
+    const cases: [string, string][] = [
+      ["s-fields-gate", "q1"],
+      ["s-list-gate", "q1"],
+    ];
+    for (const [methodId, questionId] of cases) {
+      const out = await runTurn(
+        baseSession(),
+        { type: "next" },
+        modelReturning(defaultOutput({ methodId, questionId, suggestions: ["hint one"] })),
+        env(),
+      );
+      expect(out.pending!.methodId, methodId).toBe(methodId);
+      expect(out.pending!.suggestions, methodId).toEqual(["hint one"]);
+    }
+  });
+
+  // If this fails: suggestions for scale/choice questions must be dropped — there are no typed words for the user to take them into.
+  it("drops suggestions for scale and choice questions", async () => {
+    for (const methodId of ["s-scale", "s-choice"]) {
+      const out = await runTurn(
+        baseSession(),
+        { type: "method", methodId },
+        modelReturning(defaultOutput({ methodId, questionId: "q1", suggestions: ["hint one"] })),
+        env(),
+      );
+      expect(out.pending!.methodId, methodId).toBe(methodId);
+      expect(out.pending!.suggestions, methodId).toEqual([]);
+    }
+  });
+
+  // If this fails: suggestions naming a method/question the model was not offered must be dropped with the model's wording.
+  it("drops suggestions when the model named no offered method and open question", async () => {
+    const s = baseSession();
+    const out = await runTurn(
+      s,
+      { type: "next" },
+      modelReturning(defaultOutput({ methodId: "bogus", questionId: "q1", suggestions: ["hint one"] })),
+      env(),
+    );
+    expect(out.pending!.methodId).toBe(candidates(s).onward[0].id);
+    expect(out.pending!.suggestions).toEqual([]);
   });
 });
 

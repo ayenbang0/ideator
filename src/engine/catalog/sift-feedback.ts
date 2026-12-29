@@ -28,7 +28,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "What Stays Fixed, What Tweaks",
     source: { pages: "pp. 194–195", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Improve by small tweaks on a stable core instead of rolling dice with wholesale restarts.",
-    lead: "Name what stays fixed this round, or every attempt restarts from scratch.",
     steps: [
       step("stability", "Declare what stays the same this round, and what you are tweaking.", fields([
         {
@@ -50,7 +49,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Preserve-and-Pivot: The Adjacent Tweak",
     source: { pages: "pp. 195–197", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Keep what works, change the one failing feature, and move adjacently instead of starting over.",
-    lead: "Do not scrap it. Find the specific failing feature, freeze the rest, and pivot beside it.",
     steps: [
       step("failing-feature", "Write the specific feature that is not working. Get past a general verdict to the one load-bearing problem.", text()),
       step("freeze-working", "List what is working and will be preserved unchanged in the next version.", list([{ id: "preserved", label: "Working parts to freeze", min: 1 }])),
@@ -66,7 +64,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Logging What You Ruled Out",
     source: { pages: "p. 197", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Treat rejections as findings about where the good idea is not, and keep them visible.",
-    lead: "Write down what you ruled out and why — that is progress, not failure.",
     steps: [
       step("rejections", "Log each version or element you have rejected, why you rejected it, and what it taught you about where the answer is not.", table([
         { id: "ruled-out", label: "What you ruled out", required: true, type: "text" },
@@ -84,7 +81,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Asking for Specific Feedback",
     source: { pages: "pp. 198–200", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Give any judge your guiding question plus two to four specific questions, never a bare request for opinions.",
-    lead: "No bare 'thoughts?' — attach your guiding question and ask something specific.",
     steps: [
       step("context", "Write the context every judge needs: your guiding question, why this should exist, and what you want the feedback to achieve.", fields([
         { id: "guiding-question", label: "Your guiding question, for the judge", required: true },
@@ -103,7 +99,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Planning for Feedback (Exercise 35)",
     source: { pages: "pp. 204–205", chapter: "Chapter 12 · The Learning Curve", exercise: 35 },
     purpose: "Decide your goal, your questions and your reactions before soliciting feedback, then sort what returns by frequency.",
-    lead: "Decide what you want, what you will ask, and what you will do with answers — before you ask anyone.",
     steps: [
       step("goal", "Choose exactly one goal for this feedback round.", choice(fixed(["Identify weaknesses", "Validate strengths", "Explore new directions", "Encouragement"]), 1, 1, false)),
       step("questions", "Pick the questions you will ask, from the bank or your own additions.", choice(fixed(FIXED_1), 2, 12, true)),
@@ -144,7 +139,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "The Twelve Feedback Questions",
     source: { pages: "pp. 204–205", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Choose specific, improvement-focused questions instead of asking whether someone likes your idea.",
-    lead: "Pick the questions that will actually teach you something, and adapt them to your idea.",
     steps: [
       step("chosen-questions", "Pick at least two questions from the bank, or add your own.", choice(fixed(FIXED_1), 2, 12, true)),
       step("adapted-questions", "Rewrite your picks as questions addressed to your guiding question and audience, ready to send.", list([{ id: "adapted", label: "Your ready-to-ask questions", min: 2 }])),
@@ -160,7 +154,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Reading the Bell Curve of Feedback",
     source: { pages: "pp. 200–203", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Read reactions as a distribution, probe the extremes, and discount the inevitable taste-based negatives.",
-    lead: "Expect a curve, not a verdict. Count the reactions before you obey any one of them.",
     steps: [
       step("reaction-tally", "Tally the reactions you received by class. Add a row per class present.", table([
         {
@@ -188,7 +181,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Fix the Frequent, Park the Outlier",
     source: { pages: "pp. 202–203", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Rank fixes by how often independently raised, not by how vivid or stinging one comment was.",
-    lead: "Fifty mentions of the same flaw outweigh one loud outlier. Tally first, then act.",
     steps: [
       step("fix-ranking", "List each criticism, how many people independently raised it, and how severe it is against your guiding question.", table([
         { id: "criticism", label: "Criticism", required: true, type: "text" },
@@ -228,7 +220,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Adjust Like a Mixing Engineer",
     source: { pages: "p. 203", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Turn feedback into calibrated amplify, mute and delete tweaks instead of overhauls.",
-    lead: "Small calibrated tweaks: amplify the strongest, mute what does not serve, delete the rest.",
     steps: [
       step("adjustments", "For each element, decide whether to amplify it, mute it or delete it, and name the concrete tweak.", table([
         { id: "element", label: "Element", required: true, type: "text" },
@@ -252,7 +243,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Seeing Your Work Through Others' Eyes (Exercise 36)",
     source: { pages: "pp. 205–206", chapter: "Chapter 12 · The Learning Curve", exercise: 36 },
     purpose: "Simulate your audience and a creative hero reviewing your work, then make at least one concrete adjustment.",
-    lead: "Step inside two other heads — your audience, and someone whose work you admire — and review your own idea from there.",
     steps: [
       step("audience-persona", "Profile a representative member of your target audience: background, interests, motivations, and what they seek from the work.", fields([
         { id: "background", label: "Their background", required: true },
@@ -286,7 +276,6 @@ export const SIFT_FEEDBACK: readonly Method[] = [
     title: "Diminishing Returns Check",
     source: { pages: "p. 202", chapter: "Chapter 12 · The Learning Curve" },
     purpose: "Stop chasing universal approval once the big, frequent issues are fixed, and amplify strengths instead.",
-    lead: "Are the big repeated problems actually fixed? If so, stop pleasing everyone and amplify what is strong.",
     steps: [
       step("returns-check", "Rate where you stand: big and frequent issues fixed, remaining complaints mostly taste or outliers.", scale([
         { id: "big-fixed", label: "Big, frequent issues are fixed" },

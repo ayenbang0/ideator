@@ -6,6 +6,7 @@
 import { METHODS, methodById } from "@/engine/catalog/index";
 import { MAX_TEXT, type Answer, type AnswerFormat, type FormatKind } from "@/engine/formats";
 import { FORMAT_KINDS } from "@/engine/formats";
+import { questionsOfMethod } from "@/engine/questions";
 import { SessionSchema, type AnsweredRound, type Idea, type Session } from "@/engine/session";
 
 export const FIXTURE_NAMES = ["worst", "empty", "one", "huge"] as const;
@@ -113,16 +114,18 @@ function methodPerKind(): string[] {
 
 function answeredRound(index: number, methodId: string, image: string): AnsweredRound {
   const method = methodById(methodId);
+  const questions = questionsOfMethod(method);
+  const question = questions[index % questions.length]!;
   const skipped = index % 7 === 6;
   return {
     id: `round-${index}`,
     methodId,
+    questionId: question.id,
     stage: method.stage,
-    lead: `Last time you wrote ${worst(index)}. ${worst(index + 1)} Which part of that did you see yourself?`,
+    question: `Last time you wrote ${worst(index)}. ${worst(index + 1)} Which part of that did you see yourself?`,
+    suggestions: [],
     askedAt: "2026-12-28T12:00:00.000Z",
-    answers: skipped
-      ? {}
-      : Object.fromEntries(method.steps.map((step) => [step.id, worstAnswer(step.format, image)])),
+    answers: skipped ? {} : { [question.step.id]: worstAnswer(question.format, image) },
     skipped,
     assessment: {
       productive: [true, false, null][index % 3]!,
@@ -146,7 +149,7 @@ function build(rounds: number, ideas: number, prompt: string): Session {
   const pendingMethod = methodById(ideas > 0 ? "delayed-rerating" : methodIds[0]!);
   const last = history.at(-1);
   return SessionSchema.parse({
-    version: 1,
+    version: 2,
     id: `fixture-${rounds}-${ideas}`,
     prompt,
     createdAt: "2026-12-28T12:00:00.000Z",
@@ -155,8 +158,10 @@ function build(rounds: number, ideas: number, prompt: string): Session {
     pending: {
       id: "pending",
       methodId: pendingMethod.id,
+      questionId: questionsOfMethod(pendingMethod)[0]!.id,
       stage: pendingMethod.stage,
-      lead: rounds > 0 ? `${worst(1)}\n\n| Your words | Round |\n| --- | --- |\n| ${worst(2)} | 1 |` : worst(7),
+      question: rounds > 0 ? `${worst(1)}\n\n| Your words | Round |\n| --- | --- |\n| ${worst(2)} | 1 |` : worst(7),
+      suggestions: rounds > 0 ? [worst(3), worst(4)] : [],
       askedAt: "2026-12-28T12:00:00.000Z",
     },
     ideas: quotes,

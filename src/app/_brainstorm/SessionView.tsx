@@ -1,5 +1,5 @@
 /**
- * The live session: stage rail, the question card (or why there is none yet),
+ * The live session: stage rail, the question card (or why there is none),
  * the provider picker so a resumed session can still change provider/model/key,
  * and the shelf/history below. Turn actions come from `useTurns` via props;
  * this component only wires them to the controls.
@@ -7,24 +7,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { methodById } from "@/engine/catalog";
-import { STAGE_LABELS } from "@/engine/method";
 import type { Answer } from "@/engine/formats";
+import { isWritten } from "@/engine/pacing";
 import type { Session } from "@/engine/session";
-import { skipPending, submitAnswers } from "@/engine/transitions";
+import { skipPending, submitAnswer } from "@/engine/transitions";
 import { apiErrorMessage } from "@/lib/http-client";
-import { ringsInput } from "@/lib/rings";
-import { GrowthRings } from "@/components/GrowthRings";
+import { SessionRail } from "@/components/SessionRail";
 import { HistoryList } from "@/components/HistoryList";
 import { IdeaShelf } from "@/components/IdeaShelf";
 import { PivotNotice, visiblePivot } from "@/components/PivotNotice";
 import { ProviderPicker, useProviderPicker } from "@/components/ProviderPicker";
 import { QuestionCard } from "@/components/QuestionCard";
-import { StageMap } from "@/components/StageMap";
 import { Panel } from "@/components/ui";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import type { ProvidersResponse, TurnRequest } from "@/engine/api";
-import { FinishedNotice, StageAdvance, StalledTurn, WaitingTurn } from "./TurnStates";
+import { FinishedNotice, StalledTurn, WaitingTurn } from "./TurnStates";
 
 type Props = {
   session: Session;
@@ -57,13 +54,14 @@ function useReturnToQuestion(viewKey: string) {
  * The full session view for `session`.
  * @precondition `session.pending.methodId` (when set) is in the catalog.
  * @postcondition the question column shows exactly one of: the pending
- *   question, waiting for the next one (`busy`), or a retry after a failed turn.
+ *   question, waiting for the next one (`busy`), the end of a written-up
+ *   session, or a retry after a failed turn.
  */
 export function SessionView({ session, providers, busy, ask, commit, onRestartRequest }: Props) {
   const picker = useProviderPicker(providers);
   const pivot = visiblePivot(session);
   const pending = session.pending;
-  const column = useReturnToQuestion(pending?.id ?? (busy ? "waiting" : "stalled"));
+  const column = useReturnToQuestion(pending?.id ?? (busy ? "waiting" : "idle"));
 
   const roundMethod = useMemo(
     () => new Map(session.history.map((round) => [round.id, round.methodId])),
@@ -72,11 +70,11 @@ export function SessionView({ session, providers, busy, ask, commit, onRestartRe
 
   /**
    * Validate-and-submit: QuestionCard already validated, the transition
-   * refuses an incomplete set, and either failure is a toast.
+   * refuses an incomplete answer, and either failure is a toast.
    */
-  const submit = (answers: Record<string, Answer>) => {
+  const submit = (answer: Answer) => {
     try {
-      commit(submitAnswers(session, answers));
+      commit(submitAnswer(session, answer));
     } catch (err) {
       toast.error(apiErrorMessage(err));
     }
@@ -87,37 +85,18 @@ export function SessionView({ session, providers, busy, ask, commit, onRestartRe
     commit(skipPending(session));
   };
 
-  const rings = ringsInput(session);
-
   return (
     <div className="flex min-w-0 flex-col gap-10 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-12">
-      {/* A one-line strip on narrow screens, so the question stays on the first screen. */}
-      <aside className="on-canopy enter-rise order-1 min-w-0 rounded-[4px] bg-canopy p-4 text-canopy-fg lg:sticky lg:top-6 lg:col-start-1 lg:row-start-1 lg:self-start lg:p-5">
-        <div className="flex min-w-0 items-center gap-4 lg:flex-col lg:gap-0">
-          <GrowthRings rounds={rings} size={190} growing={busy} className="size-16 shrink-0 lg:size-auto lg:h-auto lg:max-w-full" />
-          <div className="min-w-0 lg:flex lg:flex-col lg:items-center lg:self-stretch">
-            <p className="font-display text-lg text-canopy-fg lg:mt-3 lg:text-center">
-              {rings.length === 0 ? "No rings yet" : `${rings.length} round${rings.length === 1 ? "" : "s"} grown`}
-            </p>
-            <p className="text-sm text-canopy-muted lg:mt-4 lg:self-start">{`Stage: ${STAGE_LABELS[session.stage]}`}</p>
-          </div>
-        </div>
-        <div className="mt-4 hidden border-t border-canopy-muted/40 pt-5 lg:block">
-          <StageMap current={session.stage} />
-        </div>
-      </aside>
+      <SessionRail session={session} busy={busy} />
 
       <div ref={column} className="order-2 min-w-0 scroll-mt-6 lg:col-start-2 lg:row-start-1">
         {pending ? (
           <>
             {pivot && <PivotNotice key={pivot.afterRoundId} pivot={pivot} />}
-            <FinishedNotice session={session} onRestartRequest={onRestartRequest} />
-            <StageAdvance session={session} busy={busy} ask={ask} />
             <QuestionCard
               key={pending.id}
               session={session}
               pending={pending}
-              method={methodById(pending.methodId)}
               busy={busy}
               onSubmit={submit}
               onSkip={skip}
@@ -125,6 +104,12 @@ export function SessionView({ session, providers, busy, ask, commit, onRestartRe
           </>
         ) : busy ? (
           <WaitingTurn first={session.history.length === 0} />
+        ) : isWritten(session) ? (
+          <FinishedNotice
+            session={session}
+            onContinue={() => void ask({ type: "next" })}
+            onRestartRequest={onRestartRequest}
+          />
         ) : (
           <StalledTurn onRetry={() => void ask({ type: "next" })} />
         )}

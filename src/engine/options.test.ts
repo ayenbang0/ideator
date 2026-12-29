@@ -7,8 +7,10 @@ function round(methodId: string, answers: AnsweredRound["answers"], skipped = fa
   return {
     id: `r-${methodId}-${++roundCounter}`,
     methodId,
+    questionId: "q1",
     stage: "survey",
-    lead: "",
+    question: "Question?",
+    suggestions: [],
     askedAt: "2026-01-01T00:00:00.000Z",
     answers,
     skipped,
@@ -18,7 +20,7 @@ function round(methodId: string, answers: AnsweredRound["answers"], skipped = fa
 
 function session(overrides: Partial<Session> = {}): Session {
   return {
-    version: 1,
+    version: 2,
     id: "s1",
     prompt: "Aerospace toys",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -39,7 +41,7 @@ it("fixed source returns trimmed unique non-empty options", () => {
   expect(out).toEqual(["a", "b"]);
 });
 
-// If this fails: a step source must read the draft answer of that earlier step in the pending round.
+// If this fails: a step source must read the draft answer of that earlier step in the method's run.
 it("step source reads strings from the draft answer", () => {
   const out = resolveOptions({ from: "step", stepId: "list1" }, session(), {
     list1: { kind: "list", sections: { s: [" one ", "two", "one"] } },
@@ -53,7 +55,7 @@ it("step source with no draft answer resolves empty", () => {
   expect(resolveOptions({ from: "step", stepId: "q" }, s, {})).toEqual([]);
 });
 
-// If this fails: a round source must use the latest non-skipped round of that method.
+// If this fails: a round source must use the latest non-skipped round of that method, merging its partial answers across rounds.
 it("round source resolves from the latest non-skipped round of the method", () => {
   const s = session({
     history: [

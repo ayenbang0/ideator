@@ -88,11 +88,11 @@ function displayQuote(quote: string): string {
 }
 
 /**
- * The engine-built opening line for an alien-space round: the two captured
+ * The engine-built question for an alien-space round: the two captured
  * quotes verbatim and the question only. The model writes none of this, so
  * no model wording (and no suggested combination) can enter the round.
  */
-export function alienLead(pair: AlienPair): string {
+export function alienQuestion(pair: AlienPair): string {
   return [
     "Two of your own ideas, written far apart in this session:",
     "",

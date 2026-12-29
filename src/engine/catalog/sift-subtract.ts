@@ -13,7 +13,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Overcoming the Creative Endowment Effect (Exercise 29)",
     source: { pages: "p. 179", chapter: "Chapter 10 · Create by Subtracting", exercise: 29 },
     purpose: "Separate author from judge so attachment stops inflating every idea you had.",
-    lead: "Put your attachment aside for a minute — list everything, then let someone else judge it.",
     steps: [
       step("candidate-list", "List every idea you are still considering for your project, one per line. Do not edit the list as you write it.", list([{ id: "candidates", label: "Ideas you are considering", min: 1 }])),
       step("my-top-picks", "Pick the ideas you currently rate highest.", choice(fromStep("candidate-list"), 1, 600, false)),
@@ -32,7 +31,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Floating a Raft (Exercise 30)",
     source: { pages: "pp. 179–180", chapter: "Chapter 10 · Create by Subtracting", exercise: 30 },
     purpose: "Strip your idea down to the elements that directly serve its core so nothing leaks.",
-    lead: "Stop building the tower. Inspect your idea like a raft and find the holes.",
     steps: [
       step("core-statement", "Write a brief statement of the core idea and the problem it addresses.", text()),
       step("elements", "List every element you currently think the idea needs. Be exhaustive here; do not pre-censor.", list([{ id: "elements", label: "Elements you thought necessary", min: 1 }])),
@@ -66,7 +64,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Guiding-Question Audit",
     source: { pages: "pp. 175–176", chapter: "Chapter 10 · Create by Subtracting" },
     purpose: "Check every element against the question you wrote earlier, and park the beautiful tangents.",
-    lead: "Hold your guiding question next to each element and ask what it actually does for that question.",
     steps: [
       step("guiding-question", "Write your guiding question exactly as you framed it earlier.", text()),
       step("element-contributions", "For each element, write what meaning it adds, what problem it solves, or what question it answers.", table([
@@ -97,7 +94,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Look for What You Can Remove",
     source: { pages: "p. 178", chapter: "Chapter 10 · Create by Subtracting" },
     purpose: "Force a subtraction pass before any addition, countering the default bias toward adding.",
-    lead: "Before you add anything else, what can come out?",
     steps: [
       step("removal-candidates", "List the parts, steps, features or sentences in your current version that you could plausibly remove.", list([{ id: "candidates", label: "Parts you could remove", min: 1 }])),
       step("removal-audit", "For each candidate, say what your core loses without it, and give your verdict.", table([
@@ -125,7 +121,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Delayed Re-Rating",
     source: { pages: "pp. 172–173, 179", chapter: "Chapter 10 · Create by Subtracting" },
     purpose: "Use time and distance to re-judge your own ideas more selectively.",
-    lead: "Time creates distance. Re-rank your captured ideas as if someone else had written them.",
     steps: [
       step("rerank-captured-ideas", "Put your captured ideas in order again, most promising first. Ignore which round each came from.", rank({ from: "ideas" }, 3)),
       step("original-list-rerating", "Re-score each idea from your earlier candidate list, now that time has passed.", table([
@@ -160,7 +155,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Grumpy Yoda's Critique (Exercise 31)",
     source: { pages: "p. 180", chapter: "Chapter 10 · Create by Subtracting", exercise: 31 },
     purpose: "Harden your idea against the toughest scrutiny you can imagine from someone whose standards you know.",
-    lead: "Imagine your toughest knowledgeable critic, in a very grumpy mood, going through your idea. Nothing gets by.",
     steps: [
       step("critic", "Name a mentor, friend or colleague who knows this field, holds very high standards, and whose thinking you understand well. Say how you know their standards.", fields([
         { id: "critic", label: "The critic you are imagining", required: true },
@@ -192,7 +186,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "A Mid-Stakes Event (Exercise 32)",
     source: { pages: "pp. 180–181", chapter: "Chapter 10 · Create by Subtracting", exercise: 32 },
     purpose: "Use a scheduled showing to a real audience to force clarity before the stakes get career-sized.",
-    lead: "Put a date and a real audience on your idea — enough pressure to sharpen it, not enough to freeze you.",
     steps: [
       step("event-type", "Choose the kind of showing you will aim for.", choice(fixed(["Presentation", "Performance", "Demonstration", "Other"]), 1, 1, false)),
       step("event-plan", "Name the event, set a realistic but challenging date, and define the audience whose feedback would actually help you.", fields([
@@ -225,7 +218,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Discomfort into Curiosity (Exercise 33)",
     source: { pages: "pp. 191–192", chapter: "Chapter 11 · How Ideas Feel", exercise: 33 },
     purpose: "Turn what makes you uneasy into questions worth following instead of things to avoid.",
-    lead: "Start with what makes you uncomfortable, and lean in until it turns into curiosity.",
     steps: [
       step("discomfort-sources", "List sources of discomfort for you — situations, places, people, textures, images or pairings that put you on edge or out of your element.", list([{ id: "sources", label: "Things that make you uncomfortable", min: 1 }])),
       step("reflections", "For each source, describe as specifically as you can why it feels weird, where you feel it in your body, and what it brings up.", table([
@@ -248,7 +240,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Embrace the Discomfort (Exercise 34)",
     source: { pages: "p. 192", chapter: "Chapter 11 · How Ideas Feel", exercise: 34 },
     purpose: "Give your most uncomfortable ideas real development time before anyone judges them.",
-    lead: "Rank by comfort, not quality — then spend real time on the idea that makes you squirm.",
     steps: [
       step("idea-list-for-comfort", "Copy out the ideas from your earlier work that you want to judge by feel, one per line, in your own words.", list([{ id: "ideas", label: "Your ideas to sort by comfort", min: 1 }])),
       step("comfort-ranking", "Put these ideas in order from most comfortable to least comfortable. This is a comfort ranking, not a quality ranking.", rank(fromStep("idea-list-for-comfort"))),
@@ -266,7 +257,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Marking the Warmer Direction",
     source: { pages: "pp. 184–185", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Treat a felt sense of direction as data, and test it instead of averaging it away.",
-    lead: "Which direction feels warmer? Say why each step followed the last.",
     steps: [
       step("direction-notes", "List the steps your thinking took on this idea, in the order they occurred to you.", list([{ id: "steps", label: "Steps your thinking took", min: 1 }])),
       step("why-each-followed", "For the step that feels most like progress, write why it followed from the one before it.", text()),
@@ -285,7 +275,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Naming the Curiosity Gap",
     source: { pages: "pp. 185–186", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Find the partial-knowledge gap that makes curiosity actually pull you forward.",
-    lead: "What do you almost see but cannot yet connect? Name the gap precisely.",
     steps: [
       step("gap-fields", "Set out what you know, what you almost see, and the gap between them.", fields([
         { id: "known", label: "What you already know or have", required: true },
@@ -304,7 +293,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Association List and Connector Hunt",
     source: { pages: "pp. 186–187", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Keep a vague idea moving by collecting its associations and hunting for the missing connector.",
-    lead: "Do not demand clarity yet. Gather the associations, then hunt for what connects them.",
     steps: [
       step("associations", "List everything the vague or abstract idea brings to mind, methodically, without judging any of it.", list([{ id: "associations", label: "Associations the idea brings up", min: 1 }])),
       step("candidate-connector", "Write what the missing connector would have to do: what two things must it join, and what would change if you found it?", text()),
@@ -320,7 +308,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Wary-of-Brilliance Language Audit",
     source: { pages: "pp. 188–190", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Replace genius and brilliance talk with effort-and-process talk so harder problems stay choosable.",
-    lead: "Audit your own words: where did you praise the person instead of the work?",
     steps: [
       step("language-audit", "List phrases you have used about yourself or others on this project that invoke genius, brilliance or being naturally gifted, and rewrite each as a statement about effort or process.", table([
         { id: "phrase", label: "Phrase you used", required: true, type: "text" },
@@ -345,7 +332,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Reopening a Settled Choice",
     source: { pages: "p. 190", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Re-ask a decided question with what-if curiosity before closure hardens.",
-    lead: "You settled that choice. What if it is wrong in an interesting way?",
     steps: [
       step("settled-choice", "State the choice you have settled on, and what it rests on.", text()),
       step("what-if-question", "Write one what-if question that reopens it, aimed at the assumption underneath.", text()),
@@ -361,7 +347,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Building Your Feedback Network",
     source: { pages: "pp. 190–191", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Name a few trusted people who judge ideas on their merits and will challenge your assumptions.",
-    lead: "Who are the few people you trust to tell you the truth about an idea?",
     steps: [
       step("network", "List the few people you trust to evaluate your ideas on their merits and challenge your assumptions. Give each a role in plain words.", list([{ id: "people", label: "Trusted critics and their roles", min: 1 }])),
       step("turn-taking-plan", "Write how you will hear them fairly: how you will paraphrase each view before responding, and how you will consider an alternative before deciding.", text()),
@@ -376,7 +361,6 @@ export const SIFT_SUBTRACT: readonly Method[] = [
     title: "Structuring Listening Before Deciding",
     source: { pages: "p. 187", chapter: "Chapter 11 · How Ideas Feel" },
     purpose: "Stop confidence from selecting for you: paraphrase first, consider an alternative, then decide.",
-    lead: "Before you argue for your favourite, prove you heard the other view.",
     steps: [
       step("listening-plan", "Set out, for your next group judgement: how each view gets paraphrased by someone else first, which alternative you will seriously consider, and how ideas get weighed before discussion starts.", fields([
         { id: "paraphrase", label: "How each view will be paraphrased first", required: true },

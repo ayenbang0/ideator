@@ -1,16 +1,18 @@
 /**
  * The whole product through a real browser with the scripted model: start from
- * "Product idea for Aerospace", answer every answer format, force a pivot, walk
- * all stages to the finished idea, and read the downloaded PDF back.
+ * "Product idea for Aerospace", answer one question at a time (whatever format
+ * each question uses), take a suggestion, force a pivot, let the stage budgets
+ * carry the session to the finished notice within budget, and read the
+ * downloaded PDF back.
  */
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { METHODS, methodById } from "../../src/engine/catalog/index";
+import { methodById } from "../../src/engine/catalog/index";
 import type { FormatKind } from "../../src/engine/formats";
-import type { Method, Step } from "../../src/engine/method";
-
-const ALL_KINDS: readonly FormatKind[] = [...new Set(METHODS.flatMap((m) => m.steps.map((s) => s.format.kind)))];
+import { FINAL_BUDGET, STAGE_BUDGET } from "../../src/engine/pacing";
+import { ITEMS_MIN_CAP } from "../../src/engine/questions";
+import type { Step } from "../../src/engine/method";
 
 const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -23,36 +25,62 @@ const fresh = (): string => `Reusable heat tile concept ${++typed} for small air
 
 type Write = () => string;
 
-async function fillEach(controls: Locator, write: Write): Promise<void> {
-  for (let i = 0; i < (await controls.count()); i += 1) await controls.nth(i).fill(write());
+/** Total questions the pacing budgets allow: four stages, then the write-up. */
+const MAX_QUESTIONS =
+  Object.values(STAGE_BUDGET).reduce((sum, budget) => sum + budget, 0) + FINAL_BUDGET;
+
+/** Fill only still-empty controls, so a taken suggestion is kept, not overwritten. */
+async function fillEmpty(controls: Locator, write: Write): Promise<void> {
+  for (let i = 0; i < (await controls.count()); i += 1) {
+    const control = controls.nth(i);
+    if ((await control.inputValue()).trim() === "") await control.fill(write());
+  }
 }
 
 async function addUntil(items: Locator, add: Locator, wanted: number): Promise<void> {
   while ((await items.count()) < wanted) await add.click();
 }
 
-/** Fill one step of the card with a valid answer for its format. */
-async function answerStep(page: Page, frame: Locator, step: Step, write: Write): Promise<void> {
+/** The catalog step behind the visible format frame (for its capped quotas). */
+function stepOf(methodId: string, stepId: string): Step {
+  const step = methodById(methodId).steps.find((s) => s.id === stepId);
+  if (!step) throw new Error(`Method ${methodId} has no step ${stepId}.`);
+  return step;
+}
+
+/** Fill the one visible question with a valid answer for its (narrowed) format. */
+async function answerQuestion(
+  page: Page,
+  frame: Locator,
+  step: Step,
+  write: Write,
+): Promise<void> {
   const format = step.format;
   switch (format.kind) {
     case "text":
-      await frame.locator("textarea, input[type=text]").fill(write());
+      await fillEmpty(frame.locator("textarea, input[type=text]"), write);
       return;
     case "fields":
-      await fillEach(frame.locator("textarea"), write);
+      await fillEmpty(frame.locator("textarea"), write);
       return;
-    case "list":
-      for (const [i, section] of format.sections.entries()) {
-        const group = frame.locator("fieldset").nth(i);
-        const inputs = group.locator("input[type=text]");
-        await addUntil(inputs, group.getByRole("button", { name: /^Add item to/ }), section.min);
-        await fillEach(inputs, write);
-      }
+    case "list": {
+      // One section is shown per question; its legend names the capped quota.
+      const group = frame.locator("fieldset").first();
+      const legend = (await group.locator("legend").innerText()).match(/at least (\d+)/);
+      const wanted = legend ? Number(legend[1]) : Math.min(format.sections[0]?.min ?? 1, ITEMS_MIN_CAP);
+      const inputs = group.locator("input[type=text]");
+      await addUntil(inputs, group.getByRole("button", { name: /^Add item to/ }), wanted);
+      await fillEmpty(inputs, write);
       return;
+    }
     case "table": {
       const rows = frame.locator("fieldset");
       if (format.rows.from === "open") {
-        await addUntil(rows, frame.getByRole("button", { name: "Add row" }), format.rows.min);
+        await addUntil(
+          rows,
+          frame.getByRole("button", { name: "Add row" }),
+          Math.min(format.rows.min, ITEMS_MIN_CAP),
+        );
       }
       await expect(rows.first()).toBeVisible();
       for (let r = 0; r < (await rows.count()); r += 1) {
@@ -63,7 +91,7 @@ async function answerStep(page: Page, frame: Locator, step: Step, write: Write):
         for (let i = 0; i < (await numbers.count()); i += 1) {
           await numbers.nth(i).fill((await numbers.nth(i).getAttribute("max")) ?? "1");
         }
-        await fillEach(row.locator("input[type=text], textarea"), write);
+        await fillEmpty(row.locator("input[type=text], textarea"), write);
       }
       return;
     }
@@ -72,7 +100,7 @@ async function answerStep(page: Page, frame: Locator, step: Step, write: Write):
       const wanted = Math.max(format.min, 1);
       const offered = await boxes.count();
       for (let i = 0; i < Math.min(wanted, offered); i += 1) await boxes.nth(i).check();
-      if (offered < wanted) await frame.getByLabel("Add your own").fill(write());
+      if (offered < wanted) await fillEmpty(frame.getByLabel("Add your own"), write);
       return;
     }
     case "rank":
@@ -82,8 +110,12 @@ async function answerStep(page: Page, frame: Locator, step: Step, write: Write):
       const decks = frame.locator("select");
       for (let i = 0; i < (await decks.count()); i += 1) await decks.nth(i).selectOption({ index: 1 });
       const ideas = frame.locator("input[type=text]");
-      await addUntil(ideas, frame.getByRole("button", { name: "Add combination idea" }), format.min);
-      await fillEach(ideas, write);
+      await addUntil(
+        ideas,
+        frame.getByRole("button", { name: "Add combination idea" }),
+        Math.min(format.min, ITEMS_MIN_CAP),
+      );
+      await fillEmpty(ideas, write);
       return;
     }
     case "scale": {
@@ -101,60 +133,22 @@ async function answerStep(page: Page, frame: Locator, step: Step, write: Write):
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 5 });
       await page.mouse.up();
-      await frame.getByLabel("Caption", { exact: true }).fill(write());
+      await fillEmpty(frame.getByLabel("Caption", { exact: true }), write);
       return;
     }
     case "photos": {
       await frame.getByLabel("Add photos").setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: PIXEL });
       const captions = frame.getByLabel(/^Caption for photo/);
       await expect(captions).toHaveCount(1);
-      await addUntil(captions, frame.getByRole("button", { name: /^Add a described photo/ }), Math.max(format.min, 1));
-      await fillEach(captions, write);
+      await addUntil(
+        captions,
+        frame.getByRole("button", { name: /^Add a described photo/ }),
+        Math.max(Math.min(format.min, ITEMS_MIN_CAP), 1),
+      );
+      await fillEmpty(captions, write);
       return;
     }
   }
-}
-
-/** Click something that asks the server for the next question and wait for it. */
-async function turn(page: Page, action: () => Promise<void>): Promise<void> {
-  const reply = page.waitForResponse((r) => r.url().endsWith("/api/turn"));
-  await action();
-  expect((await reply).status()).toBe(200);
-  await expect(page.getByTestId("question-card").getByRole("button", { name: "Submit answers" })).toBeEnabled();
-}
-
-async function pendingMethod(page: Page): Promise<Method> {
-  const id = await page.getByTestId("question-card").getAttribute("method-id");
-  if (!id) throw new Error("The question card does not name its method.");
-  return methodById(id);
-}
-
-async function answerCard(page: Page, write: Write = fresh): Promise<Method> {
-  const method = await pendingMethod(page);
-  const card = page.getByTestId("question-card");
-  for (const step of method.steps) {
-    await answerStep(page, card.locator(`[data-step-id="${step.id}"]`), step, write);
-  }
-  await turn(page, async () => {
-    await card.getByRole("button", { name: "Submit answers" }).click();
-    await expect(card.getByRole("alert"), `${method.id} rejected the answers`).toHaveCount(0, { timeout: 500 });
-  });
-  return method;
-}
-
-/** Method ids the toolkit currently offers. */
-async function offered(page: Page): Promise<string[]> {
-  await page.getByRole("button", { name: "Open toolkit of methods" }).click();
-  const ids = await page
-    .locator("[cmdk-item]")
-    .evaluateAll((items) => items.map((i) => (i.getAttribute("data-value") ?? "").split(" ")[0] ?? ""));
-  await page.getByRole("button", { name: "Close toolkit", exact: true }).click();
-  return ids;
-}
-
-async function pick(page: Page, methodId: string): Promise<void> {
-  await page.getByRole("button", { name: "Open toolkit of methods" }).click();
-  await turn(page, () => page.locator(`[cmdk-item][data-value^="${methodId} "]`).click());
 }
 
 const squash = (text: string): string => text.replace(/[\s\u00ad-]+/g, "");
@@ -170,66 +164,109 @@ async function pdfText(path: string): Promise<string> {
 }
 
 // If this fails: a user cannot get from a starting prompt to an exported idea,
-// because some answer format, the pivot rule, a stage gate or the PDF is broken.
-test("brainstorms an aerospace product through every format to a PDF", async ({ page }) => {
+// because some answer format, the suggestion take-up, the pivot, the pacing
+// budgets or the PDF is broken.
+test("brainstorms an aerospace product one question at a time to a PDF", async ({ page }) => {
   test.setTimeout(600_000);
   const consoleErrors: string[] = [];
   page.on("pageerror", (error) => consoleErrors.push(error.message));
+  let turnResponses = 0;
+  let lastTurnStatus = 0;
+  page.on("response", (response) => {
+    if (response.url().endsWith("/api/turn")) {
+      turnResponses += 1;
+      lastTurnStatus = response.status();
+    }
+  });
+
+  const finishedHeading = page.getByRole("heading", {
+    name: /Your finished idea is written|Your session is complete/,
+  });
+  const isFinished = async (): Promise<boolean> => finishedHeading.isVisible().catch(() => false);
+
+  /** Click an action that always asks the server for the next question, and wait for the reply. */
+  async function turn(action: () => Promise<void>): Promise<void> {
+    const before = turnResponses;
+    const reply = page.waitForResponse((r) => r.url().endsWith("/api/turn"));
+    await action();
+    expect((await reply).status()).toBe(200);
+    expect(turnResponses).toBeGreaterThan(before);
+    await expect(page.getByTestId("question-card").getByRole("button", { name: "Next question" })).toBeEnabled();
+  }
 
   await page.goto("/");
   await page.getByLabel("Provider").selectOption("scripted");
   await expect(page.getByLabel("Model")).not.toHaveValue("");
   await page.getByLabel("What do you want to explore?").fill("Product idea for Aerospace");
-  await turn(page, () => page.getByRole("button", { name: "Start brainstorming" }).click());
+  await turn(() => page.getByRole("button", { name: "Start brainstorming" }).click());
 
   const covered = new Set<FormatKind>();
-  const asked: string[] = [];
-  const answer = async (): Promise<void> => {
-    const method = await answerCard(page);
-    asked.push(method.id);
-    for (const step of method.steps) covered.add(step.format.kind);
+  const answeredMethods: string[] = [];
+  const typedTexts: string[] = [];
+  const write: Write = () => {
+    const text = fresh();
+    typedTexts.push(text);
+    return text;
   };
+  let tookSuggestion = false;
+  let pivoted = false;
+  let askedCount = 0;
 
-  await answer();
+  while (!(await isFinished())) {
+    expect(askedCount, "questions asked beyond the pacing budgets").toBeLessThanOrEqual(MAX_QUESTIONS);
+    const card = page.getByTestId("question-card");
+    await expect(card).toBeVisible();
+    const methodId = await card.getAttribute("method-id");
+    if (!methodId) throw new Error("The question card does not name its method.");
+    const frame = card.locator('[data-testid^="format-"]');
+    await expect(frame).toBeVisible();
+    const testId = await frame.getAttribute("data-testid");
+    const stepId = await frame.getAttribute("data-step-id");
+    if (!testId || !stepId) throw new Error("The answer frame does not name its format or step.");
+    const kind = testId.replace(/^format-/, "") as FormatKind;
+    covered.add(kind);
 
-  // Three non-answers in a row must force another angle.
-  const notice = page.getByTestId("pivot-notice");
-  for (let i = 0; i < 10 && !(await notice.getByText("stopped producing").isVisible()); i += 1) {
-    asked.push((await answerCard(page, () => "idk")).id);
-  }
-  await expect(notice).toContainText("This direction stopped producing");
-
-  const final = page.getByTestId("question-card").and(page.locator('[method-id="final-idea"]'));
-  for (let i = 0; i < 120 && !(await final.isVisible()); i += 1) {
-    const move = page.getByRole("button", { name: /^Move to / });
-    if (await move.isVisible()) {
-      await turn(page, () => move.click());
-      continue;
+    // Take the scripted suggestion once, on the first question that offers one.
+    if (!tookSuggestion && (kind === "text" || kind === "fields" || kind === "list")) {
+      const suggestion = card.getByRole("button", { name: "Scripted suggestion one", exact: true });
+      if (await suggestion.isVisible().catch(() => false)) {
+        await suggestion.click();
+        await expect(frame.locator("textarea, input[type=text]").first()).not.toHaveValue("");
+        tookSuggestion = true;
+        typedTexts.push("Scripted suggestion one");
+      }
     }
-    const missing = ALL_KINDS.filter((kind) => !covered.has(kind));
-    const adds = (id: string): boolean => methodById(id).steps.some((s) => missing.includes(s.format.kind));
-    if (missing.length > 0 && !adds((await pendingMethod(page)).id)) {
-      const better = (await offered(page)).find(adds);
-      if (better) await pick(page, better);
+
+    await answerQuestion(page, frame, stepOf(methodId, stepId), write);
+    answeredMethods.push(methodId);
+    askedCount += 1;
+
+    // Submit: a turn asks the next question, except after the last write-up
+    // answer, which finishes locally with no turn at all.
+    const before = turnResponses;
+    await card.getByRole("button", { name: "Next question" }).click();
+    await expect
+      .poll(async () => turnResponses > before || (await isFinished()), { timeout: 60_000 })
+      .toBeTruthy();
+    if (turnResponses > before) expect(lastTurnStatus).toBe(200);
+    if (!(await isFinished())) await expect(card.getByRole("alert")).toHaveCount(0);
+
+    // Force one pivot early: the pending question is skipped, direction changes.
+    if (!pivoted && answeredMethods.length >= 2 && !(await isFinished())) {
+      await turn(() => page.getByRole("button", { name: "Pivot direction" }).click());
+      askedCount += 1; // the dropped pending question was recorded as skipped
+      pivoted = true;
+      const notice = page.getByTestId("pivot-notice");
+      await expect(notice).toContainText("You asked for another angle");
     }
-    await answer();
   }
-  await expect(final).toBeVisible();
 
-  const finishedIdea: string[] = [];
-  asked.push(
-    (
-      await answerCard(page, () => {
-        const text = fresh();
-        finishedIdea.push(text);
-        return text;
-      })
-    ).id,
-  );
-
-  expect([...covered].sort(), "answer formats exercised").toEqual([...ALL_KINDS].sort());
-  for (let i = 1; i < asked.length; i += 1) expect(asked[i], `round ${i + 1} repeats a method`).not.toBe(asked[i - 1]);
-  expect(finishedIdea.length).toBeGreaterThan(0);
+  await expect(finishedHeading).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask me one more" })).toBeVisible();
+  expect(askedCount, "total questions (answered + the pivoted skip)").toBeLessThanOrEqual(MAX_QUESTIONS);
+  expect(tookSuggestion, "a suggestion was taken").toBe(true);
+  expect(pivoted, "a pivot was forced").toBe(true);
+  expect(covered.size).toBeGreaterThan(0);
 
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF" }).click();
@@ -239,7 +276,7 @@ test("brainstorms an aerospace product through every format to a PDF", async ({ 
 
   expect(text).toContain(squash("Product idea for Aerospace"));
   expect(text).toContain(squash("Your finished idea"));
-  for (const sentence of finishedIdea) expect(text).toContain(squash(sentence));
-  for (const id of new Set(asked)) expect(text, `history lacks ${id}`).toContain(squash(methodById(id).title));
+  for (const sentence of typedTexts) expect(text, `PDF lacks typed answer: ${sentence}`).toContain(squash(sentence));
+  for (const id of new Set(answeredMethods)) expect(text, `history lacks ${id}`).toContain(squash(methodById(id).title));
   expect(consoleErrors).toEqual([]);
 });

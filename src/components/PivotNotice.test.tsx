@@ -11,7 +11,7 @@ const pivot = (afterRoundId: string): Pivot => ({
 });
 
 const session = (over: Partial<Session>): Session => ({
-  version: 1,
+  version: 2,
   id: "s1",
   prompt: "p",
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -28,8 +28,10 @@ function round(id: string): Session["history"][number] {
   return {
     id,
     methodId: "a-method",
+    questionId: "a-question",
     stage: "survey",
-    lead: "",
+    question: "A question?",
+    suggestions: [],
     askedAt: "2026-01-01T00:00:00.000Z",
     answers: {},
     skipped: false,

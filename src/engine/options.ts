@@ -5,6 +5,7 @@
  */
 import { answerStrings } from "./formats";
 import type { Answer, OptionSource } from "./formats";
+import { mergeAnswers } from "./questions";
 import type { Session } from "./session";
 
 /** Trim, drop blanks, dedupe preserving first-seen order. */
@@ -25,8 +26,8 @@ function clean(values: Iterable<string>): string[] {
  * Resolve `source` to concrete option strings.
  *
  * - `fixed`: the listed options.
- * - `step`: strings from `draft[stepId]` (an earlier step of the pending round).
- * - `round`: strings from the latest non-skipped earlier round of that method.
+ * - `step`: strings from `draft[stepId]` (an earlier step of the method's run).
+ * - `round`: strings from that step's answers across the method's rounds.
  * - `ideas`: the session's captured idea quotes.
  *
  * Missing sources resolve to an empty list; the director decides whether that
@@ -41,8 +42,8 @@ export function resolveOptions(source: OptionSource, session: Session, draft: Re
       return answer === undefined ? [] : clean(answerStrings(answer));
     }
     case "round": {
-      const round = [...session.history].reverse().find((r) => r.methodId === source.methodId && !r.skipped);
-      const answer = round?.answers[source.stepId];
+      const rounds = session.history.filter((r) => r.methodId === source.methodId && !r.skipped);
+      const answer = mergeAnswers(rounds.map((r) => r.answers))[source.stepId];
       return answer === undefined ? [] : clean(answerStrings(answer));
     }
     case "ideas":

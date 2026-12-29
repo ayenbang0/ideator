@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blankRow, effectiveAnswer, emptyAnswer } from "./answers";
-import { FORMAT_KINDS, validateAnswer, type AnswerFormat } from "./formats";
+import { blankRow, effectiveAnswer, emptyAnswer, takesSuggestions, withSuggestion } from "./answers";
+import { FORMAT_KINDS, validateAnswer, type Answer, type AnswerFormat } from "./formats";
 
 const resolve = () => ["Alpha", "Beta", "Gamma"] as const;
 
@@ -34,7 +34,7 @@ describe("effectiveAnswer", () => {
   };
   const rank: AnswerFormat = { kind: "rank", options: fromStep };
 
-  // If this fails: a table fed by an earlier step of the same card never gets rows and cannot be submitted.
+  // If this fails: a table fed by an earlier step of the same run never gets rows and cannot be submitted.
   it("builds one row per option typed after the card opened, keeping typed cells", () => {
     const answer = effectiveAnswer(
       table,
@@ -61,6 +61,65 @@ describe("effectiveAnswer", () => {
     const format: AnswerFormat = { kind: "choice", options: fromStep, min: 1, max: 3, allowCustom: false };
     const answer = effectiveAnswer(format, { kind: "choice", selected: ["Alpha", "Gone"] }, resolve);
     expect(answer).toEqual({ kind: "choice", selected: ["Alpha"] });
+  });
+});
+
+describe("takesSuggestions", () => {
+  // If this fails: suggestions offered for a non-text format (choice/scale/table/rank/combine/sketch/photos) would be meaningless picks the user cannot edit as words.
+  it("is true only for text, fields and list formats", () => {
+    for (const kind of FORMAT_KINDS) {
+      expect(takesSuggestions(FORMATS[kind]!), kind).toBe(kind === "text" || kind === "fields" || kind === "list");
+    }
+  });
+});
+
+describe("withSuggestion", () => {
+  // If this fails: taking a text suggestion must append it after typed words, never replace what the user typed.
+  it("text: fills a blank, appends after typed words", () => {
+    expect(withSuggestion({ kind: "text", text: "" }, "paper kite")).toEqual({ kind: "text", text: "paper kite" });
+    expect(withSuggestion({ kind: "text", text: "solar " }, "paper kite")).toEqual({ kind: "text", text: "solar paper kite" });
+  });
+
+  // If this fails: a fields suggestion must land in the first blank field, leaving typed fields untouched.
+  it("fields: goes into the first blank field, never replacing typed words", () => {
+    const answer = { kind: "fields", values: { a: "typed", b: "", c: "" } } as const;
+    expect(withSuggestion(answer, "hint")).toEqual({ kind: "fields", values: { a: "typed", b: "hint", c: "" } });
+  });
+
+  // If this fails: with no blank field the suggestion must append to the first field rather than overwrite a typed value.
+  it("fields: appends to the first field when none is blank", () => {
+    expect(withSuggestion({ kind: "fields", values: { a: "typed", b: "also typed" } }, "hint")).toEqual({
+      kind: "fields",
+      values: { a: "typed hint", b: "also typed" },
+    });
+  });
+
+  // If this fails: a list suggestion must fill the first blank item, and append a new item when none is blank, preserving typed items.
+  it("list: fills the first blank item, else appends, preserving typed items", () => {
+    expect(withSuggestion({ kind: "list", sections: { s: ["typed", "", ""] } }, "hint")).toEqual({
+      kind: "list",
+      sections: { s: ["typed", "hint", ""] },
+    });
+    expect(withSuggestion({ kind: "list", sections: { s: ["typed", "also"] } }, "hint")).toEqual({
+      kind: "list",
+      sections: { s: ["typed", "also", "hint"] },
+    });
+  });
+
+  // If this fails: taking a suggestion into a choice/scale/table/rank/combine/sketch/photos answer would corrupt a non-words answer.
+  it("throws for answer kinds that take no suggestion", () => {
+    const answers: Answer[] = [
+      { kind: "choice", selected: [] },
+      { kind: "scale", values: {} },
+      { kind: "table", rows: [] },
+      { kind: "rank", order: [] },
+      { kind: "combine", picks: {}, items: [""] },
+      { kind: "sketch", shape: "blob", strokes: [], caption: "" },
+      { kind: "photos", items: [] },
+    ];
+    for (const answer of answers) {
+      expect(() => withSuggestion(answer, "hint"), answer.kind).toThrow(/takes no suggestion/);
+    }
   });
 });
 

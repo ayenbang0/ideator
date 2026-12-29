@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growthRings, type RingInput } from "./rings";
+import { growthRings, plannedRadii, type RingInput } from "./rings";
 
 const RADIUS = 100;
 
@@ -42,5 +42,28 @@ describe("growthRings", () => {
   // If this fails: a bad size silently yields NaN paths instead of failing.
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])("rejects a radius of %s", (radius) => {
     expect(() => growthRings(rounds(1), radius)).toThrow(RangeError);
+  });
+
+  // If this fails: a young tree is drawn small instead of into its planned trunk.
+  it("sizes spacing by the planned total, landing on the planned radii", () => {
+    const planned = plannedRadii(27, RADIUS);
+    expect(planned).toHaveLength(27);
+    expect(planned.at(-1)).toBeLessThanOrEqual(RADIUS);
+    expect(growthRings(rounds(3), RADIUS, 27).map((ring) => ring.r)).toEqual(planned.slice(0, 3));
+  });
+
+  // If this fails: a plan smaller than the session silently overlaps the trunk edge.
+  it.each([
+    [rounds(3), 2],
+    [rounds(1), 0],
+    [rounds(1), 2.5],
+    [rounds(1), Number.NaN],
+  ])("rejects a planned total the rounds cannot fit", (input, total) => {
+    expect(() => growthRings(input, RADIUS, total)).toThrow(RangeError);
+  });
+
+  // If this fails: the future rings a display draws drift from the grown ones.
+  it.each([0, -1, 1.5, Number.NaN])("plannedRadii rejects a total of %s", (total) => {
+    expect(() => plannedRadii(total, RADIUS)).toThrow(RangeError);
   });
 });

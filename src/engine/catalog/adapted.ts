@@ -17,7 +17,6 @@ export const ADAPTED: readonly Method[] = [
     source: { pages: "Not in the book", chapter: "Adapted method · Alien Space of Science" },
     purpose:
       "Set two of your own captured ideas that were formed far apart side by side, and say what a coherent combination of them would look like.",
-    lead: "Here are two of your own ideas from far apart. What would a coherent combination of them look like?",
     steps: [
       step(
         "combination",
@@ -44,18 +43,11 @@ export const ADAPTED: readonly Method[] = [
     stage: "sift",
     title: "Grill Me: Decisions Still Open",
     source: { pages: "Not in the book", chapter: "Adapted method · grill-me" },
-    purpose:
-      "Be interviewed in rounds about the decisions your idea leaves unsettled, until no open decision remains or the rounds run out.",
-    lead: "Answer the decisions still open, one by one.",
+    purpose: "Be asked about the decisions your idea leaves unsettled, one at a time.",
     steps: [
-      step(
-        "decisions",
-        "Answer each question in the opening line, in your own words, one answer per question in order.",
-        text({ multiline: true }),
-        {
-          help: "Commit to a decision for each question. Facts you could look up are not asked; decisions are yours.",
-        },
-      ),
+      step("decisions", "Which decision about your idea is still open, and what do you decide?", text({ multiline: true }), {
+        help: "Commit to a decision. Facts you could look up are not asked; decisions are yours.",
+      }),
     ],
     roles: ["gate"],
     stuckSignal:

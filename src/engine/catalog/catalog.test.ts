@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { METHODS, methodById } from "./index";
 import { FORMAT_KINDS } from "../formats";
 import { resolveOptions } from "../options";
-import { createSession, submitAnswers } from "../transitions";
-import { candidates } from "../director";
+import { createSession, submitAnswer } from "../transitions";
+import { RUN_MAX, candidates } from "../director";
+import { currentRun, mergeAnswers, questionsOfMethod } from "../questions";
 import { runTurn } from "../turn";
 import { scriptedModel } from "../scripted";
 import { FINAL_METHOD_ID, STAGES, optionSources } from "../method";
@@ -25,7 +26,6 @@ describe("catalog basics", () => {
       expect(m.id).toMatch(/^[a-z0-9][a-z0-9-]*$/);
       expect(m.title.trim()).not.toBe("");
       expect(m.purpose.trim()).not.toBe("");
-      expect(m.lead.trim()).not.toBe("");
       expect(m.stuckSignal.trim()).not.toBe("");
       expect(m.source.pages.trim()).not.toBe("");
       expect(m.source.chapter.trim()).not.toBe("");
@@ -33,6 +33,9 @@ describe("catalog basics", () => {
       expect(m.steps.length).toBeGreaterThan(0);
       const stepIds = m.steps.map((s) => s.id);
       expect(new Set(stepIds).size).toBe(stepIds.length);
+      // If this fails: split question ids (stepId:partId) would collide, so a stored round could map to the wrong question.
+      const questionIds = questionsOfMethod(m).map((q) => q.id);
+      expect(new Set(questionIds).size).toBe(questionIds.length);
       for (const step of m.steps) {
         expect(step.id.trim()).not.toBe("");
         expect(step.prompt.trim()).not.toBe("");
@@ -284,9 +287,9 @@ function generateAnswer(
 }
 
 describe("long simulated session (real catalog)", () => {
-  // If this fails: the director offered the same method twice in a row (or an unanswerable method) during a long
-  // scripted session against the real catalog — the core no-repeat guarantee is broken.
-  it("never offers the same method twice in a row over 80 rounds", async () => {
+  // If this fails: the director repeated a method outside a continuing run (or the uncapped write-up), or offered an
+  // unanswerable/unknown question, during a long scripted session against the real catalog.
+  it("never repeats a method outside its run cap over 80 rounds", async () => {
     let counter = 0;
     const env = {
       now: () => new Date("2026-01-01T00:00:00.000Z"),
@@ -298,17 +301,23 @@ describe("long simulated session (real catalog)", () => {
     });
     s = await runTurn(s, { type: "next" }, scriptedModel, env);
     let previousId: string | null = null;
+    let consecutive = 0;
     for (let i = 1; i <= 80; i++) {
       expect(s.pending, `round ${i} has a pending question`).not.toBeNull();
       const pending = s.pending!;
-      expect(pending.methodId, `round ${i}: method repeated`).not.toBe(previousId);
+      consecutive = pending.methodId === previousId ? consecutive + 1 : 1;
       previousId = pending.methodId;
-      const method = methodById(pending.methodId);
-      const draft: Record<string, Answer> = {};
-      for (const step of method.steps) {
-        draft[step.id] = generateAnswer(s, step.format, draft, i);
+      if (pending.stage !== "final") {
+        expect(consecutive, `round ${i}: method run exceeded RUN_MAX`).toBeLessThanOrEqual(RUN_MAX);
       }
-      s = submitAnswers(s, draft);
+      const method = methodById(pending.methodId);
+      expect(
+        questionsOfMethod(method).some((q) => q.id === pending.questionId),
+        `round ${i}: pending question is not a catalog question`,
+      ).toBe(true);
+      const question = questionsOfMethod(method).find((q) => q.id === pending.questionId)!;
+      const draft = mergeAnswers(currentRun(s, pending.methodId).map((r) => r.answers));
+      s = submitAnswer(s, generateAnswer(s, question.format, draft, i));
       s = await runTurn(s, i % 9 === 0 ? { type: "pivot" } : { type: "next" }, scriptedModel, env);
     }
     expect(s.history).toHaveLength(80);

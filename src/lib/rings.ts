@@ -33,6 +33,33 @@ const HARMONICS = [
   { k: 5, share: 0.2 },
 ] as const;
 
+/** Ring spacing for `count` rings inside `radius`, capped for young trees. */
+function spacingFor(count: number, radius: number): number {
+  return Math.min((radius * (1 - PITH)) / Math.max(count, 1), radius * MAX_SPACING);
+}
+
+/** @precondition count is a positive integer. @throws {RangeError} otherwise. */
+function assertCount(count: number, name: string): void {
+  if (!Number.isInteger(count) || count < 1) throw new RangeError(`Invalid ${name}: ${count}`);
+}
+
+/**
+ * The nominal radius of every ring in a tree planned for `total` questions,
+ * innermost first. The disc is sized by this plan from the first question, so
+ * a young session already shows the full trunk it will grow into; answered
+ * rings occupy the innermost radii and each new answer fills the next one.
+ *
+ * @precondition total is a positive integer and radius is positive and finite.
+ * @postcondition `total` radii, strictly increasing, none past radius.
+ * @throws {RangeError} on an invalid total or radius.
+ */
+export function plannedRadii(total: number, radius: number): number[] {
+  if (!Number.isFinite(radius) || radius <= 0) throw new RangeError(`Invalid ring radius: ${radius}`);
+  assertCount(total, "planned ring count");
+  const spacing = spacingFor(total, radius);
+  return Array.from({ length: total }, (_, i) => radius * PITH + spacing * (i + 1));
+}
+
 /** FNV-1a, mapped to an angle in [0, 2π). */
 function angle(text: string): number {
   let hash = 0x811c9dc5;
@@ -43,14 +70,22 @@ function angle(text: string): number {
 /**
  * Rings for `rounds`, innermost first.
  *
- * @precondition radius is a positive finite number.
+ * @precondition radius is a positive finite number; `total` (the planned ring
+ *   count, defaulting to the rounds at hand) is a non-negative integer no
+ *   smaller than the rounds, and positive when there are rounds. Spacing is
+ *   sized by `total`, so grown rings sit exactly
+ *   on the planned radii a display drew for them in advance.
  * @postcondition one ring per input, in order; r strictly increases and never
  *   exceeds radius; neighbouring paths never touch; knot is set iff pivot.
- * @throws {RangeError} when radius is not positive and finite.
+ * @throws {RangeError} when radius, or total against the rounds, is invalid.
  */
-export function growthRings(rounds: readonly RingInput[], radius: number): Ring[] {
+export function growthRings(rounds: readonly RingInput[], radius: number, total: number = rounds.length): Ring[] {
   if (!Number.isFinite(radius) || radius <= 0) throw new RangeError(`Invalid ring radius: ${radius}`);
-  const spacing = Math.min((radius * (1 - PITH)) / Math.max(rounds.length, 1), radius * MAX_SPACING);
+  if (!Number.isInteger(total) || total < 0 || (total === 0 && rounds.length > 0)) {
+    throw new RangeError(`Invalid planned ring count: ${total}`);
+  }
+  if (total < rounds.length) throw new RangeError(`Planned ring count ${total} is below ${rounds.length} rounds`);
+  const spacing = spacingFor(total, radius);
   return rounds.map((round, i) => {
     const r = radius * PITH + spacing * (i + 1);
     const phases = HARMONICS.map(({ k }) => angle(`${round.id}/${k}`));

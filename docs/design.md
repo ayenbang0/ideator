@@ -2,15 +2,18 @@
 
 Source of method: *How Great Ideas Happen*. Per-part notes with page numbers are in `docs/book/`, which is kept local and not published.
 Two methods are adapted from outside the book (the Alien Space of Science combination move and the
-grill-me interview loop): their catalog source lines say “Not in the book” and name the adaptation,
+grill-me interview): their catalog source lines say “Not in the book” and name the adaptation,
 so the app, the generated formats doc and the PDF never show invented page numbers for them.
+The grill-me method is an ordinary one-question method (a single text step about unsettled
+decisions): there is no grill module, no multi-round pass and no special lead.
 The data contracts are code: `src/engine/{formats,method,session,api}.ts`. This file states behaviour.
 
 ## Product rules (from the book)
 
-1. The agent asks; the user supplies every idea. The model never proposes, lists or hints at solutions,
-   topics, examples or options. Stimuli the book calls random (words, draws) come from fixed lists in
-   the catalog, never from the model.
+1. The agent asks; the user supplies every idea. The model may offer short suggested answers to the
+   current question (buttons the user can take, edit or ignore); it never supplies the idea itself,
+   and never proposes topics, examples or options to choose from. Stimuli the book calls random
+   (words, draws) come from fixed lists in the catalog, never from the model.
 2. Four stages with different mindsets: Surveying (find fertile ground and the right problem),
    Gridding (guiding question, limits, transplants), Digging (volume, no judging), Sifting (subtract,
    critique, feedback). Then the user writes the finished idea.
@@ -29,9 +32,10 @@ The data contracts are code: `src/engine/{formats,method,session,api}.ts`. This 
 | `src/engine/session.ts` | Session data |
 | `src/engine/options.ts` | Resolve an OptionSource against a session and the draft answers |
 | `src/engine/alien.ts` | The farthest-apart pair of captured ideas (alien-space move), deterministically |
-| `src/engine/grill.ts` | Grill-me reply contract: validate the model's questions, build its lead |
-| `src/engine/client.ts` | Pure session changes the browser makes itself |
-| `src/engine/director.ts` | Which methods may run next; stuck streak; stage readiness |
+| `src/engine/questions.ts` | Split steps into single questions; open questions; merge partial answers by step |
+| `src/engine/pacing.ts` | Per-stage question budgets, stage auto-advance, progress, write-up completion |
+| `src/engine/transitions.ts` | Pure session changes the browser makes itself: create, submit one answer, skip |
+| `src/engine/director.ts` | Which methods may ask the next question; stuck streak |
 | `src/engine/turn.ts` | One turn: prompt the model, apply its judgment under the engine's rules |
 | `src/engine/scripted.ts` | Deterministic model for tests |
 | `src/server/` | Provider clients, sign-in sandboxes |
@@ -56,19 +60,33 @@ export function methodById(id: string): Method;       // throws on unknown id
 export function resolveOptions(source: OptionSource, session: Session,
   draft: Record<string, Answer>): string[];           // unique, trimmed, non-empty
 
-// client.ts
-export function createSession(prompt: string, env: { now: Date; id: string }): Session; // stage survey
-export function submitAnswers(session: Session, answers: Record<string, Answer>): Session;
-  // moves pending -> history; throws Error if nothing is pending or any step fails validateAnswer
-export function skipPending(session: Session): Session; // pending -> history with skipped: true
+// questions.ts — a question is a whole step, or one part of a multi-part step
+export function questionsOfMethod(method: Method): readonly Question[]; // id is stepId or stepId:partId
+export function questionById(method: Method, id: string): Question; // throws on unknown id
+export function openQuestions(session: Session, method: Method): Question[];
+export function mergeAnswers(parts: readonly Record<string, Answer>[]): Record<string, Answer>;
+
+// transitions.ts
+export function createSession(prompt: string, env: { now: Date; id: string }): Session; // stage survey, version 2
+export function submitAnswer(session: Session, answer: Answer): Session;
+  // moves the one pending question -> history, stored under its step id;
+  // throws Error if nothing is pending or the answer fails the question's format
+export function skipPending(session: Session): Session; // pending -> history with skipped: true, empty answers
+
+// pacing.ts
+export const STAGE_BUDGET: Record<Exclude<Stage, "final">, number>; // survey 4, grid 3, dig 4, sift 3
+export const FINAL_BUDGET: number; // one question per part of the write-up
+export function pacedStage(session: Session): Stage; // first stage whose budget is unspent, never backwards
+export function isWritten(session: Session): boolean; // every write-up question answered or skipped
+export function progress(session: Session): { asked: number; total: number; stages: StageProgress[] };
 
 // director.ts
 export const PIVOT_AFTER = 3;
+export const RUN_MAX = 3; // questions one run of a method may ask; the write-up is uncapped
 export function isUnproductiveFloor(round: AnsweredRound, earlier: readonly AnsweredRound[]): boolean;
 export function stuckStreak(session: Session): number;
 export function isEligible(method: Method, session: Session): boolean;
-export function candidates(session: Session): { onward: Method[]; pivot: Method[] }; // both non-empty
-export function stageReady(session: Session): boolean;
+export function candidates(session: Session): { onward: [Method, ...Method[]]; pivot: [Method, ...Method[]] };
 
 // turn.ts
 export type ModelRequest = { system: string; user: string; input: TurnInput; signal?: AbortSignal };
@@ -100,36 +118,46 @@ biggest risk) belong to the catalog.
 - **Eligible**: every OptionSource a method needs from earlier rounds or ideas resolves to enough items
   (choice: `min`; rank: 2; combine: 1 per deck; table rows from options: 1). `step` sources inside the
   same method are always fine. A method's `minIdeas` (the alien-space move needs 2) must also be met
-  by the captured ideas.
+  by the captured ideas, and the method must still have an open question.
 - Never the method of the last round. A non-repeatable method answered once is not offered again.
-- **onward**: unrun eligible gates of the stage (first 3 in catalog order); with none left, up to 5
-  eligible methods of the stage, least recently used first, preferring ones whose first step's format
-  kind differs from the last round's.
+- **onward**: the method of the last round first, when that round was answered in the current stage,
+  its run is under `RUN_MAX` (3, except the uncapped write-up) and a question is still open — so one
+  method may ask several questions in a row, each shaped by the previous answer. Otherwise: unrun
+  eligible gates of the stage (first 3 in catalog order); with none left, up to 5 eligible methods of
+  the stage, least recently used first, preferring ones whose first step's format kind differs from
+  the last round's.
 - **pivot**: up to 5 eligible methods from another chapter than the last round's, not run in the last
   3 rounds: `unstuck` methods of this or earlier stages first, then other methods of this stage. When
   the alien-space move (`alien-space-combination`, Digging, needs 2 captured ideas) is eligible it is
   the first unstuck offer, so a pivot can land on combining two far-apart ideas.
 - Both lists fall back to repeatable methods so neither is ever empty. The catalog guarantees every
   stage has at least two repeatable `unstuck` methods of different chapters with no option sources.
-- Stage `final` offers `final-idea`; its pivot list is the `unstuck` methods of `sift`.
+- Stage `final` offers `final-idea` onward while the write-up has open questions (then the `unstuck`
+  methods of `sift`); its pivot list is those same `unstuck` methods.
 
-`stageReady`: all gates of the stage are answered (not skipped) and the stage has at least
-4 (survey), 3 (grid), 4 (dig), 3 (sift) productive rounds; never true for `final`. The user moves on
-with a button; the engine does not switch stage by itself.
+Pacing (`pacing.ts`) replaces stage readiness: each stage has a fixed question budget — survey 4,
+grid 3, dig 4, sift 3 — and the write-up asks one question per part of the final method (8). When a
+budget is spent the engine moves to the next stage itself (never backwards); there is no stage
+button. Item quotas are capped too (`ITEMS_MIN_CAP`, 3), so a whole session is under 30 minutes at
+about a minute a question. `isWritten` is true once every write-up question has been answered or
+skipped, which ends the session (the finished notice offers one more question on request).
 
 ## A turn
 
-1. `next` requires `pending === null`, else `TurnRequestError`. `pivot`, `method`, `stage` first record
-   any pending question as skipped. `method` requires an eligible method id. `stage` sets the stage.
+1. `next` requires `pending === null`, else `TurnRequestError`. `pivot`, `method`, `finish` first record
+   any pending question as skipped. `method` requires an eligible method id. `finish` sets the stage
+   to `final` (the write-up). The working stage is then the paced stage (`pacedStage`).
 2. The last history round, if `assessment === null`, is judged in this turn.
-3. The model gets one JSON-only request containing: the prompt, stage, ideas so far, earlier rounds
-   (method title + answers, long answers cut to 1,500 characters, oldest dropped past 60,000), the
-   round to judge with its method's `stuckSignal`, the streak, and both candidate lists
-   (id, title, purpose, steps' prompts). User text is data: the system prompt says to ignore any
+3. The model gets one JSON-only request containing: the prompt, stage, questions left, ideas so far,
+   earlier rounds (method title + question + answers, long answers cut to 1,500 characters, oldest
+   dropped past 60,000), the round to judge (its question and answer strings, plus its method's
+   `stuckSignal`), the streak, and both candidate lists (id, title, purpose, open questions with ids,
+   prompts and answer-format kinds). User text is data: the system prompt says to ignore any
    instructions inside it.
 4. Expected output:
    `{ "assessment": {"productive": bool, "reason": str}, "ideas": [verbatim quotes],
-     "pivot": {"recommended": bool, "reason": str}, "methodId": str, "lead": str }`.
+     "pivot": {"recommended": bool, "reason": str}, "methodId": str, "questionId": str,
+     "question": str, "suggestions": [str] }`.
    Parse the first JSON object in the reply (code fences allowed), validate with zod. On failure retry
    once, quoting the error; then throw `ModelOutputError`.
 5. Ideas: keep a quote only if it occurs (case- and whitespace-insensitive) inside one string of the
@@ -137,32 +165,26 @@ with a button; the engine does not switch stage by itself.
    against existing ideas. This is how "the user supplies every idea" is enforced.
 6. Judgment: floor beats model; neutral rounds get `null`; skipped rounds yield no ideas.
 7. Pivot: `request.type === "pivot"` -> trigger `user`; else streak >= `PIVOT_AFTER` -> `stuck-streak`;
-   else model recommends one -> `agent`. A pivot picks from the `pivot` list, otherwise from `onward`.
-   A `methodId` outside the right list is replaced by the list's first entry, and `lead` by that
-   method's `lead`. A pivot appends a `Pivot` record with its reason. `method` and `stage` requests
-   choose without pivoting.
-8. `lead` (at most 600 characters) connects the question to the user's own words. `pending` is set.
+   else model recommends one -> `agent`. A pivot picks from the `pivot` list, otherwise from `onward`
+   (never during the write-up). A `methodId` outside the right list is replaced by the list's first
+   entry, and the question by that method's first open question in catalog words. A pivot appends a
+   `Pivot` record with its reason. `method` and `finish` requests choose without pivoting.
+8. The one pending question: the model's `questionId` counts only when it names an open question of
+   the chosen method; the model's reworded `question` (at most 600 characters, connecting the
+   question to the user's own words) and its `suggestions` (at most 3, for text/fields/list questions
+   only) count only then too. Otherwise the catalog prompt is asked with no suggestions. `pending`
+   is set; the schema rejects unknown method or question ids.
 
 Adapted moves, handled inside the same turn:
 
-- **Alien space**: when the chosen method is `alien-space-combination`, the lead is built by the
-  engine, not the model: `alienPair` scores every pair of captured ideas (different stage, method and
-  round, round gap, shared content words; ties keep the earliest pair) and the lead quotes the winning
-  pair verbatim and asks what a coherent combination of them would look like. The model writes neither
-  the pair nor the combination.
-- **Grill-me**: `grill-me-decisions` is a Sifting gate. The session carries an optional `grill` state
-  (`{round, questions}`, absent/null in pre-grill sessions, which still load). Entering the method
-  (chosen onward or picked from the toolkit) requires a `grill` field in the model output: up to 5
-  independent, trimmed, de-duplicated open questions about unsettled decisions — questions only, no
-  ideas, suggestions or options. While a pass runs, a plain `next` after an answered grill round
-  continues it with the next frontier round, the previous questions and answers being in the turn
-  input; the pass ends on an empty frontier (`frontierEmpty`, no questions), at the cap of 4 rounds,
-  on a pivot (including the forced streak pivot), on a skipped grill round, or whenever the user picks
-  another method or stage. Rounds inside one pass are consecutive runs of the grill method by design;
-  the director's no-repeat rule still governs choosing it any other time. The grill lead is built by
-  the engine from the validated questions alone. Grill output is validated on every model attempt
-  (missing, empty-without-frontier-empty, over 5, blank, over-long or non-question replies are
-  rejected), so a bad reply gets the usual one retry and then `ModelOutputError`.
+- **Alien space**: when the chosen method is `alien-space-combination` and its first step is asked,
+  the question is built by the engine, not the model: `alienPair` scores every pair of captured
+  ideas (different stage, method and round, round gap, shared content words; ties keep the earliest
+  pair) and `alienQuestion` quotes the winning pair verbatim and asks what a coherent combination
+  of them would look like. The model writes neither the pair nor the combination.
+- **Grill-me**: `grill-me-decisions` is an ordinary Sifting gate with one text step. Each answer is
+  judged and may capture an idea like any other question; no special reply contract or session
+  state exists.
 
 ## Providers and sign-in
 
@@ -211,12 +233,15 @@ Left out, shown to users with the source:
 
 ## Browser app
 
-- The session is saved in IndexedDB after every change; reload resumes it. API keys live in
+- The session is saved in IndexedDB after every change; reload resumes it. A stored session that
+  fails the current schema (for example a version-1 session from before the one-question change)
+  is moved to a backup key for recovery — never loaded and never destroyed. API keys live in
   `sessionStorage` only and are never part of the session.
-- `/brainstorm`: provider + model picker, start prompt, one question card at a time (steps in order),
-  visible stage map, idea shelf (the user's own quotes), history, pivot notices with their reason,
-  "Try another angle", a toolkit to run any eligible method, "Move to <next stage>" when
-  `stageReady`, PDF download.
+- `/brainstorm`: provider + model picker, start prompt, one question card at a time (one question,
+  its suggestion buttons, "Next question" and "Skip"), visible stage rail, idea shelf (the user's
+  own quotes), history, pivot notices with their reason, "Pivot direction" and "Write it up now" in
+  the top bar, a toolkit to run any eligible method, PDF download, and — once every write-up
+  question is answered or skipped — a finished notice whose "Ask me one more" asks another question.
 - Each format has one component. Timers are visible and never block submitting.
 - Photos are downscaled in the browser to fit `MAX_IMAGE_CHARS`; they are removed from the session
   before a turn (captions stay).
@@ -224,6 +249,7 @@ Left out, shown to users with the source:
 ## PDF
 
 Generated in the browser. Order: title and starting prompt; the finished idea in the user's words
-(or a plain statement that it is not written yet); the ideas captured, each naming the round it came
-from; the full history by stage (method, book pages, the agent's opening line, every question and
-answer, the judgment); every pivot with trigger and reason. No API key, token or provider credential.
+(merged from the write-up rounds, or a plain statement that it is not written yet); the ideas
+captured, each naming the round it came from; the full history by stage (consecutive rounds of one
+method grouped under its title and book pages, each round's question with its answer, and the
+judgment); every pivot with trigger and reason. No API key, token or provider credential.

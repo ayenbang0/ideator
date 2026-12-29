@@ -1,19 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { alienLead, alienPair } from "./alien";
+import { alienPair, alienQuestion } from "./alien";
 import { METHODS } from "./catalog/index";
 import { ALIEN_METHOD_ID } from "./method";
 import { candidates } from "./director";
 import { createSession } from "./transitions";
+import { questionsOfMethod } from "./questions";
 import { scriptedModel } from "./scripted";
 import { TurnRequestError, runTurn } from "./turn";
 import type { AnsweredRound, Idea, Session } from "./session";
 
 function round(id: string, methodId: string, stage: AnsweredRound["stage"]): AnsweredRound {
+  const known = METHODS.find((m) => m.id === methodId);
   return {
     id,
     methodId,
+    questionId: known === undefined ? "q1" : questionsOfMethod(known)[0].id,
     stage,
-    lead: "",
+    question: "Question?",
+    suggestions: [],
     askedAt: "2026-01-01T00:00:00.000Z",
     answers: {},
     skipped: false,
@@ -71,14 +75,14 @@ describe("alienPair selection", () => {
     expect(alienPair(sessionWith([solarKids], history))).toBeNull();
   });
 
-  // If this fails: the alien lead could paraphrase the quotes or smuggle in a
+  // If this fails: the alien question could paraphrase the quotes or smuggle in a
   // model-suggested combination instead of the user's own words.
-  it("builds a lead from the verbatim quotes and the combination question only", () => {
+  it("builds a question from the verbatim quotes and the combination question only", () => {
     const pair = alienPair(sessionWith([solarKids, weaving], history))!;
-    const lead = alienLead(pair);
-    expect(lead).toContain(solarKids.quote);
-    expect(lead).toContain(weaving.quote);
-    expect(lead).toContain("What would a coherent combination of these two look like");
+    const question = alienQuestion(pair);
+    expect(question).toContain(solarKids.quote);
+    expect(question).toContain(weaving.quote);
+    expect(question).toContain("What would a coherent combination of these two look like");
   });
 });
 
@@ -107,9 +111,10 @@ describe("alien method in the engine", () => {
     );
     const out = await runTurn(s, { type: "method", methodId: ALIEN_METHOD_ID }, scriptedModel, env());
     expect(out.pending?.methodId).toBe(ALIEN_METHOD_ID);
-    expect(out.pending?.lead).toContain(solarKids.quote);
-    expect(out.pending?.lead).toContain(weaving.quote);
-    expect(out.pending?.lead).not.toContain(solarChildren.quote);
+    expect(out.pending?.question).toContain(solarKids.quote);
+    expect(out.pending?.question).toContain(weaving.quote);
+    expect(out.pending?.question).not.toContain(solarChildren.quote);
+    expect(out.pending?.question).not.toContain("Scripted:");
   });
 
   // If this fails: after a pivot in Digging the alien move would not be the

@@ -13,7 +13,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Roadblock Audit: Missing Foundations",
     source: { pages: "pp. 208–209", chapter: "Conclusion · Getting Unstuck" },
     purpose: "When stuck, audit backwards for skipped groundwork instead of generating more ideas.",
-    lead: "Stuck? Check the foundations you may have skipped before brainstorming.",
     steps: [
       step("foundations", "Write your why, your guiding question, and the systematic way you surveyed the terrain. Note plainly anything missing.", fields([
         { id: "why", label: "Why you are doing this, and the impact you intend", required: true },
@@ -36,7 +35,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Roadblock Check: Settled Too Early?",
     source: { pages: "p. 209", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Test whether you settled on a mediocre idea and are compensating with polish.",
-    lead: "Have you searched widely enough, and stayed open? Check before you polish harder.",
     steps: [
       step("breadth", "List the distinct directions you have actually tried, and the sources you consulted.", list([{ id: "directions", label: "Distinct directions tried", min: 1 }])),
       step("settlement-check", "Rate your breadth, openness and excitement honestly.", scale([
@@ -55,7 +53,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Roadblock: In Love With the Idea, Not the Process",
     source: { pages: "p. 209", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Catch ownership and sunk-effort attachment, and refocus on experimenting and pressure-testing.",
-    lead: "Is it the process you love, or just this idea and the effort already sunk into it?",
     steps: [
       step("attachment-language", "Write, honestly, what is keeping you on this idea: ownership, effort already spent, or wanting it finished. Quote your own words.", text()),
       step("process-experiments", "List small experiments or pressure-tests you will run on the idea next, whatever happens to this version.", list([{ id: "experiments", label: "Experiments and pressure-tests", min: 1 }])),
@@ -70,7 +67,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Embody the Explorer",
     source: { pages: "p. 210", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Focus outward for maximum new information when stuck, confused, or afraid you cannot top a recent hit.",
-    lead: "Treat the next idea as out there to be found. Go and encounter something new.",
     steps: [
       step("exposure-kinds", "Pick outward moves you will actually make.", choice(fixed(["Walk somewhere new", "Spend time in a new place", "Open a random book outside your field", "Talk with people outside your expertise", "Gather information from a source you have not used"]), 1, 5, false)),
       step("encountered", "Write what you encountered that you did not expect, in your own words. Do not force it into an idea yet.", text()),
@@ -85,7 +81,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Novelty to You Counts",
     source: { pages: "p. 210", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Drop 'it has been done before' and develop a familiar thing by tweaking it toward your own.",
-    lead: "New to you counts. Take something familiar and start making it your own.",
     steps: [
       step("familiar-starting-point", "Write the existing thing you are starting from, and what is known or familiar about it.", text()),
       step("your-tweaks", "List the tweaks that gradually make it yours, and what each tweak changes for your audience.", list([{ id: "tweaks", label: "Your tweaks", min: 1 }])),
@@ -100,7 +95,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Expand Your Influences",
     source: { pages: "p. 210", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Bring in people and ideas outside your immediate expertise early, where unexpected connections form.",
-    lead: "Who and what outside your usual circle could you let in now?",
     steps: [
       step("outside-influences", "List people, fields or works outside your immediate expertise you will engage with.", list([{ id: "influences", label: "Outside influences to engage", min: 1 }])),
       step("connections-noticed", "Write any connections between those influences and your guiding question that you notice, in your own words.", text()),
@@ -115,7 +109,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Be a Problem Finder",
     source: { pages: "p. 210", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Hunt gaps, hidden questions and negative spaces instead of waiting for a problem to be handed to you.",
-    lead: "Drop the preconceived problem. Hunt for the gap nobody else is looking at.",
     steps: [
       step("gaps", "List gaps, hidden questions or negative spaces you notice around your starting prompt.", list([{ id: "gaps", label: "Gaps and hidden questions", min: 1 }])),
       step("finder-question", "Write the problem-finding question underneath your current problem, if one has emerged.", text()),
@@ -130,7 +123,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Embrace a Constraint Box",
     source: { pages: "pp. 210–211", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Add a rigid limit and think inside it, because constraints are engines rather than hindrances.",
-    lead: "Everything feels possible and flat? Shrink the box until thinking gets sharper.",
     steps: [
       step("constraint-kinds", "Pick the kinds of limits you will impose.", choice(fixed(["Time limit", "Format limit", "Budget or materials limit", "Count limit", "Audience limit"]), 1, 5, false)),
       step("chosen-constraint", "Write the exact constraint you are adopting, and the rigid rule you will not break inside it.", fields([
@@ -149,7 +141,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Keep Digging Past Exhaustion",
     source: { pages: "p. 211", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Double or triple the target at the point where you feel out of ideas, because that feeling is an illusion.",
-    lead: "Feeling exhausted is the signal to double the target, not to stop.",
     steps: [
       step("targets", "Write your original target and the doubled or tripled target you are committing to instead.", fields([
         { id: "original-target", label: "Your original target", required: true },
@@ -167,7 +158,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Invite Others In",
     source: { pages: "p. 211", chapter: "Conclusion · Getting Unstuck" },
     purpose: "Bring fresh perspectives in, structured or informal, to expose blind spots and spark connections.",
-    lead: "Let someone else in. Their blind spot is probably yours.",
     steps: [
       step("invitation-kind", "Choose how you will involve others.", choice(fixed(["A mid-stakes showing", "An informal conversation", "A structured critique session"]), 1, 1, false)),
       step("who-and-blindspots", "Name who you will invite, and write the blind spots or fresh connections they surfaced.", fields([
@@ -185,7 +175,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Toolkit: Find Deficiencies in a Saturated Field",
     source: { pages: "p. 212", chapter: "Conclusion · Getting Unstuck" },
     purpose: "In an old, crowded domain, seed new work from what is not working in what already exists.",
-    lead: "Saturated is not a reason to stop. What is failing in the current solutions, for whom, and when?",
     steps: [
       step("deficiencies", "List specific ways existing solutions fail their users. Be concrete: what fails, for whom, when.", list([{ id: "failures", label: "Failures in existing solutions", min: 1 }])),
       step("iteration-seed", "Pick the deficiency you will iterate on, and write what evidence tells you it is real.", text()),
@@ -200,7 +189,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "New and Useful: The Two-Axis Scorecard",
     source: { pages: "pp. 213–214", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Judge an idea on novelty of the value it provides and on domain-appropriate value, separately.",
-    lead: "New and useful are two different questions. Score them separately.",
     steps: [
       step("scorecard", "Rate your idea twice: how new the value it provides is to its audience, and how much value that audience actually gets.", scale([
         { id: "novelty", label: "New value to its audience" },
@@ -225,7 +213,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Value: For Whom, Where, Over What Horizon?",
     source: { pages: "pp. 214–215", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Pin every value claim to an audience, a context and a time horizon — delayed and niche value count.",
-    lead: "Valuable to whom, in what context, and by when? 'Everyone, forever' is not an answer.",
     steps: [
       step("value-claim", "State your value claim with its audience, context and time horizon attached.", fields([
         { id: "for-whom", label: "For whom it is valuable", required: true },
@@ -244,7 +231,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Feelings Are Operating-System Output",
     source: { pages: "pp. 215–216", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Convert 'it just feels right/wrong' into a testable claim about audience and context.",
-    lead: "Your gut feeling is a perception, not a fact. Restate it as something testable.",
     steps: [
       step("felt-verdict", "Write your current felt verdict — undeniably right, obviously wrong, or anywhere between — exactly as it feels.", text()),
       step("testable-claim", "Rewrite that feeling as a claim about a specific audience in a specific context, and say how you could test it.", text()),
@@ -259,7 +245,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Navigating the Conceptual Landscape",
     source: { pages: "pp. 216–218", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Treat combinations of known elements as legitimate finds in a landscape others are also exploring.",
-    lead: "You are navigating a landscape of possible combinations. What have you actually tried?",
     steps: [
       step("known-elements", "List the known elements your idea searches among, in your own words.", list([{ id: "elements", label: "Known elements in play", min: 1 }])),
       step("combinations-tried", "List the combinations you have actually tried, and which regions of that landscape remain unvisited.", list([{ id: "combinations", label: "Combinations you have tried", min: 1 }])),
@@ -275,7 +260,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Resonance: Does It Fit the Real Constraints?",
     source: { pages: "pp. 218–219", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Judge whether the idea satisfies its underlying need under real physics, materials, behaviour and domain rules.",
-    lead: "Does it fit the real constraints of its situation — even if you cannot yet say why it works?",
     steps: [
       step("fit-fields", "Set out the underlying need and the real constraints it must satisfy.", fields([
         {
@@ -305,7 +289,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "The Adjacent Possible: Missing Components",
     source: { pages: "pp. 219–221", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "When an idea seems impossible with current elements, find the missing adjacent components instead of abandoning it.",
-    lead: "What is missing that would make this reachable from where you stand now?",
     steps: [
       step("components", "Set out what you have now, and the components that do not yet exist but would make the idea reachable.", fields([
         { id: "have-now", label: "Components you have now", required: true },
@@ -323,7 +306,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Happy Mistakes Through the Same Gauntlet",
     source: { pages: "pp. 221–222", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Log accidents as candidate ideas and make explicit the surveying, guiding question and recognition that caught them.",
-    lead: "An accident caught your eye. Run it through the same sifting as any deliberate idea.",
     steps: [
       step("accidents", "List accidents, improvisations or mistakes that produced something usable, in your own words.", list([{ id: "accidents", label: "Accidents worth keeping as candidates", min: 1 }])),
       step("why-caught", "For the strongest one, write what surveying knowledge, guiding question and recognition skill let you notice its potential.", text()),
@@ -338,7 +320,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Volume Needs a Compass",
     source: { pages: "p. 222", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Pair generation volume with a survey and guiding question, and compare actual attempts with what you expected.",
-    lead: "More attempts only help with a compass. How many have you actually made?",
     steps: [
       step("attempts", "Write how many attempts you expected to need, how many you have actually made, and the guiding question anchoring the search.", fields([
         { id: "expected", label: "Attempts you expected to need", required: true },
@@ -357,7 +338,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Generate Many, Then Curate Ruthlessly",
     source: { pages: "pp. 222–223", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Separate messy generation from Tufte-style ruthless compression of the final artefact; never mix the phases.",
-    lead: "Generation is spilling ink; curation is removing it. Declare which phase you are in.",
     steps: [
       step("phase", "State which phase you are in, your generation quota if generating, or your compression rule if curating.", fields([
         { id: "phase-statement", label: "Generation or curation — say which, honestly", required: true },
@@ -375,7 +355,6 @@ export const SIFT_UNSTUCK: readonly Method[] = [
     title: "Impact and Disruption Lenses",
     source: { pages: "p. 223", chapter: "Appendix · Deeper Questions About Creativity" },
     purpose: "Use adoption and status-quo-change as subjective lenses, then record your own judgement as the final word.",
-    lead: "Two lenses, not verdicts: how many people would gravitate to it, and how much would it change things?",
     steps: [
       step("lenses", "Rate your idea on each lens, remembering both are subjective and culture-bound.", scale([
         { id: "impact", label: "Impact: people who would gravitate to or adopt it" },

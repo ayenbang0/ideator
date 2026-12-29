@@ -14,9 +14,8 @@ export const GRID: readonly Method[] = [
     title: "Write your guiding question",
     source: { pages: "pp. 77–78", chapter: "Chapter 4: The Guiding Question" },
     purpose: "Turn a vague creative urge into one written guiding question you can steer by.",
-    lead: "Before you list any ideas, write down the question that will steer this search.",
     steps: [
-      step("slots", "Fill in each slot in your own words. Leave a slot blank for now rather than guessing; you will sharpen it later.", fields([
+      step("slots", "Your guiding question, one piece at a time", fields([
         {
           id: "project-type",
           label: "Type of project — what kind of thing do you want to make?",
@@ -47,7 +46,6 @@ export const GRID: readonly Method[] = [
     title: "Check your guiding question",
     source: { pages: "pp. 74–75, 80", chapter: "Chapter 4: The Guiding Question" },
     purpose: "Test a drafted guiding question against the four properties that make it steer well, and name what is missing.",
-    lead: "Hold your draft guiding question up against four checks, then say plainly what it lacks.",
     steps: [
       step("draft", "Pick the guiding question you drafted earlier, or write a current version here.", choice({ from: "round", methodId: "guiding-question-template", stepId: "question" }, 1, 1, true)),
       step("properties", "Rate your draft as it stands now.", scale([
@@ -68,7 +66,6 @@ export const GRID: readonly Method[] = [
     title: "See it from the outside in",
     source: { pages: "pp. 80–82", chapter: "Chapter 4: The Guiding Question" },
     purpose: "Redesign from the end-user's imagined experience instead of from what you want to express.",
-    lead: "Set your own intentions aside for a moment and picture the person at the end, years later.",
     steps: [
       step("end-user", "Picture one specific person meeting your finished work, and again years later. What will they retain, what will they actually use, and how will they feel? Write that account in their position, not yours.", text(), { help: "If you find yourself describing what you want to say, stop and ask instead: what does this person need to hear, and what will they still think about afterwards?" }),
       step("keep-cut", "List the main elements of your project one per row and judge each only by what that person carries away.", table([
@@ -94,7 +91,6 @@ export const GRID: readonly Method[] = [
     title: "One-minute pitch",
     source: { pages: "p. 83", chapter: "Chapter 4: The Guiding Question", exercise: 13 },
     purpose: "Compress the project into a one-minute, problem-first pitch and use your own feeling while saying it as evidence.",
-    lead: "Say what you are making in about a minute, plainly enough for a stranger, and notice how it feels.",
     steps: [
       step("pitch", "Write your pitch as if said aloud in about a minute: what it is, who it is for, and why it matters. No specialised jargon — write it so a person on the street would follow.", text({ timerSeconds: 60 }), { help: "The first version is almost always too long. That is expected; you will cut it next." }),
       step("feeling", "Rate how delivering that pitch actually felt.", scale([
@@ -114,7 +110,6 @@ export const GRID: readonly Method[] = [
     title: "Olio game",
     source: { pages: "p. 84", chapter: "Chapter 4: The Guiding Question", exercise: 14 },
     purpose: "Force a fresh combination by pairing a random project ingredient with a random twist and answering for the pair.",
-    lead: "Draw one ingredient and one twist at random, then answer for that exact pair.",
     steps: [
       step("draw", "Draw one card from each deck and write every idea that satisfies the pair you drew. Five minutes; quantity first.", combine([
         {
@@ -139,7 +134,6 @@ export const GRID: readonly Method[] = [
     title: "Refine your guiding question with feedback",
     source: { pages: "pp. 85–86", chapter: "Chapter 4: The Guiding Question", exercise: 15 },
     purpose: "Put the guiding question in front of another mind and use nine plain questions to find its blind spots.",
-    lead: "Give your guiding question to a real person if you can; otherwise record a respondent's answers exactly as they gave them.",
     steps: [
       step("respondent", "Write your current guiding question, then answer each feedback question as your respondent answered it. If you only have your own guesses, say so in the first field — untested is not the same as tested.", fields([
         {
@@ -181,7 +175,6 @@ export const GRID: readonly Method[] = [
     title: "Free-burst warmup (no grid yet)",
     source: { pages: "pp. 92–93", chapter: "Chapter 5: Think Inside the Box" },
     purpose: "Feel the baseline of unconstrained brainstorming, so the grid's lift is visible in your own output.",
-    lead: "First, no system at all: list as many brand-new ideas for your starting prompt as you can, fast.",
     steps: [
       step("burst", "List ideas for something new in your area that has not been featured before and could really land. Do not judge them yet; this is the unconstrained baseline.", list([{ id: "concepts", label: "New ideas, one per line", min: 3 }], { timerSeconds: 180 })),
       step("honest-score", "In one or two sentences: how usable is that list, really? Which entries feel like defaults you have seen many times?", text({ multiline: false })),
@@ -196,7 +189,6 @@ export const GRID: readonly Method[] = [
     title: "What-and-why grid",
     source: { pages: "pp. 93–96", chapter: "Chapter 5: Think Inside the Box" },
     purpose: "Build a grid from real successes in your area — types down one axis, values down the other — and fill every combination.",
-    lead: "Now build the grid from what already succeeds in your area, then fill it cell by cell.",
     steps: [
       step("successes", "List existing successes in your area — the known hits, not your new ideas. Stay concrete; name real examples you can picture.", list([{ id: "successes", label: "Existing successes", min: 3 }])),
       step("categories", "Sort those successes into categories: 'what' kinds of thing they are, and 'why' values people get from them. One category per line in each list.", list([
@@ -227,7 +219,6 @@ export const GRID: readonly Method[] = [
     title: "Nine dots: find your assumed boundary",
     source: { pages: "pp. 88–89", chapter: "Chapter 5: Think Inside the Box" },
     purpose: "Expose the boundary you assumed without noticing, as a warm-up for choosing your constraints deliberately.",
-    lead: "Try the classic: connect all nine dots with four straight lines without lifting your pen.",
     steps: [
       step("attempt", "Draw your attempts. Connect all nine dots with four straight lines, pen not lifted. Draw as many tries as you need.", sketch(["3 by 3 dot grid"])),
       step("boundary", "What boundary did you assume while drawing, and what did you try once you noticed it? Then name one boundary in your real project you have been treating as fixed without deciding to.", text()),
@@ -242,7 +233,6 @@ export const GRID: readonly Method[] = [
     title: "Surface your implicit grid",
     source: { pages: "pp. 97–99", chapter: "Chapter 5: Think Inside the Box" },
     purpose: "Write down the rules your mind is already using, so new ideas can be checked against them instead of generating by feel.",
-    lead: "Your mind already grids this space silently. Drag its rules into the open.",
     steps: [
       step("rules", "List the rules that must stay consistent in your area or world, what you hold constant, and what you allow yourself to vary.", list([
         { id: "held-constant", label: "Held constant — must stay the same", min: 2 },
@@ -261,7 +251,6 @@ export const GRID: readonly Method[] = [
     title: "Name your limits, then search backwards",
     source: { pages: "pp. 91–92", chapter: "Chapter 5: Think Inside the Box" },
     purpose: "Give the search walls to think inside: concrete limits first, then reasoning backwards from what must be included.",
-    lead: "Freedom defaults to the familiar. Give your search some walls — they are what make it move.",
     steps: [
       step("limits", "State your real limits: budget, time, materials and tools, the audience, the format or place, and anything that must be included.", fields([
         { id: "budget", label: "Budget limit", required: false },
@@ -288,7 +277,6 @@ export const GRID: readonly Method[] = [
     title: "One-dimensional grid: find the open space",
     source: { pages: "pp. 100–102", chapter: "Chapter 5: Think Inside the Box", exercise: 16 },
     purpose: "Lay out every option along each dimension of a product space, cross out what exists, and hunt the promising gap.",
-    lead: "List all your options dimension by dimension, mark what already exists, and look at what is left.",
     steps: [
       step("options", "For each dimension of your space, list every option you can think of. Rename the dimensions to fit your area; the five below are a starting shape, not a cage.", list([
         { id: "elements", label: "Elements / ingredients", min: 2 },
@@ -323,7 +311,6 @@ export const GRID: readonly Method[] = [
     title: "Turn constraints into opportunities",
     source: { pages: "pp. 101–102", chapter: "Chapter 5: Think Inside the Box", exercise: 17 },
     purpose: "Re-read each limit through a specific person's eyes until it becomes an advantage for them.",
-    lead: "Take each known limit and ask: for one real person, how could this limit be the good part?",
     steps: [
       step("constraints", "List all your known constraints — budget, time, materials, anything else that binds this project.", list([{ id: "constraints", label: "Known constraints", min: 2 }])),
       step("persona", "Invent one specific person who would love to engage with this. Give them a name, a personal history, goals, and above all what they seek to gain.", fields([
@@ -357,7 +344,6 @@ export const GRID: readonly Method[] = [
     title: "Rebuild a sterile grid",
     source: { pages: "pp. 95–96", chapter: "Chapter 5: Think Inside the Box" },
     purpose: "Treat a grid with nothing usable in it as disposable: swap its dimensions instead of forcing its cells.",
-    lead: "A grid that yields nothing is not a verdict on you. Rebuild it with new dimensions.",
     steps: [
       step("sterile", "Say plainly which part failed: which row, column or dimension produced nothing, and what you tried in it.", text()),
       step("new-dimensions", "Propose replacement or additional dimensions drawn from successes in your area that the old grid ignored. List each new dimension and what options belong under it.", list([{ id: "dimensions", label: "New dimension — options under it", min: 2 }])),
@@ -374,7 +360,6 @@ export const GRID: readonly Method[] = [
     title: "Transplant: recognise, map, refine",
     source: { pages: "pp. 104–111", chapter: "Chapter 6: Transplanting" },
     purpose: "Carry a concept from a field you know into your challenge by mapping it element by element, then refining the joints.",
-    lead: "Take something from a field you know well and test whether its structure fits your challenge.",
     steps: [
       step("pairing", "Name one concept from a different field you know deeply, and the challenge here it might illuminate. Recognition first: what pattern do you think the two share beneath the surface?", fields([
         { id: "source-concept", label: "Source concept and its field", required: true },
@@ -414,7 +399,6 @@ export const GRID: readonly Method[] = [
     title: "Fresh perspective through a hobby",
     source: { pages: "pp. 114–115", chapter: "Chapter 6: Transplanting", exercise: 18 },
     purpose: "Look at a stuck challenge through an unrelated activity you regularly do, and carry one application back.",
-    lead: "Pick the challenge you are stuck on, then borrow the eyes of something you do for pleasure.",
     steps: [
       step("challenge", "State the current challenge you are stuck on, in one or two sentences.", text({ multiline: false })),
       step("activity", "Choose an unrelated activity you regularly do — or add your own. It should have nothing to do with the challenge.", choice(fixed(["Baking", "Gardening", "Playing chess", "Cycling", "Knitting or sewing", "Woodworking", "Dancing", "Fishing", "Hiking", "Photography", "Singing", "Playing board games"]), 1, 1, true)),
@@ -431,7 +415,6 @@ export const GRID: readonly Method[] = [
     title: "Solve it through a story from elsewhere",
     source: { pages: "pp. 108–110", chapter: "Chapter 6: Transplanting" },
     purpose: "Let a concrete story with the same structure do the solving: map its elements onto your problem, then re-ask the problem.",
-    lead: "When a problem will not move head-on, tell a story from another domain that has the same shape.",
     steps: [
       step("problem", "State your stuck problem plainly, without any solution attached.", text()),
       step("story", "Tell a concrete story from a different domain that has the same problem structure — who wanted what, what stood in the way, what they did. Tell the story itself; do not draw the lesson yet.", text()),
@@ -457,10 +440,9 @@ export const GRID: readonly Method[] = [
     title: "Transplantation game (two decks)",
     source: { pages: "pp. 115–116", chapter: "Chapter 6: Transplanting", exercise: 19 },
     purpose: "Merge concepts from two distant fields by drawing one card from each deck and generating connections fast.",
-    lead: "Build two decks from two different fields, draw one card from each, and connect them.",
     steps: [
-      step("deck-a", "Write at least five short cards from the first field: one idea, concept, topic or problem per line. Use a field you actually know.", list([{ id: "deck-a", label: "Deck A — cards from the first field", min: 5 }])),
-      step("deck-b", "Write at least five short cards from a second, distant field, one per line. The more different from Deck A, the better.", list([{ id: "deck-b", label: "Deck B — cards from the second field", min: 5 }])),
+      step("deck-a", "Write a few short cards from the first field: one idea, concept, topic or problem per line. Use a field you actually know.", list([{ id: "deck-a", label: "Deck A — cards from the first field", min: 5 }])),
+      step("deck-b", "Write a few short cards from a second, distant field, one per line. The more different from Deck A, the better.", list([{ id: "deck-b", label: "Deck B — cards from the second field", min: 5 }])),
       step("explain", "Explain the drawn pair to each other in writing: for each card, what it is, why it matters, and its context — enough that a reader from the other field genuinely gets it.", fields([
         { id: "card-a", label: "Deck A card explained", required: true },
         { id: "card-b", label: "Deck B card explained", required: true },
@@ -480,7 +462,6 @@ export const GRID: readonly Method[] = [
     title: "Find your brokers across the gap",
     source: { pages: "pp. 111–113", chapter: "Chapter 6: Transplanting" },
     purpose: "Name the people who can connect you to the other side of a transplant at each stage — spotting, mapping, refining.",
-    lead: "Transplants rarely cross the gap alone. Name who you know on the other side.",
     steps: [
       step("brokers", "For each stage — recognising a connection, mapping it, refining it into something that works — name a person who stands across that gap and what they could connect or test for you.", table([
         {
@@ -505,7 +486,6 @@ export const GRID: readonly Method[] = [
     title: "Wake a dormant idea",
     source: { pages: "pp. 113–114", chapter: "Chapter 6: Transplanting" },
     purpose: "Re-test your abandoned ideas against today's problem in a new context, instead of generating only fresh ones.",
-    lead: "Ideas that slept for years often wake up in a new domain. Inventory yours.",
     steps: [
       step("shelf", "List ideas you abandoned, shelved or half-finished — things that went nowhere in their original context. One per line, however old.", list([{ id: "old-ideas", label: "Abandoned or dormant ideas", min: 2 }])),
       step("retest", "For each idea worth retesting, set it against your current challenge in a new context and note what would have to be true now for it to work.", table([
@@ -525,7 +505,6 @@ export const GRID: readonly Method[] = [
     title: "Harvest unexpected influences",
     source: { pages: "p. 114", chapter: "Chapter 6: Transplanting" },
     purpose: "Surface what you have been reading, watching and doing outside this project, and check which of it quietly bears on the problem.",
-    lead: "List what has been pulling at your attention lately that has nothing to do with this project.",
     steps: [
       step("inputs", "List what you are reading, watching, doing or overhearing lately that is unrelated to this project. Curiosity counts; relevance does not get to filter the list.", list([{ id: "inputs", label: "Unrelated inputs", min: 3 }], { timerSeconds: 180 })),
       step("patterns", "Look across that list and your challenge: what pattern, tool or move from any input could be carried into your problem? Write the carry-over and the element it would attach to.", text()),

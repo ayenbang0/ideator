@@ -8,6 +8,7 @@
 
 import { useCallback, useState } from "react";
 import type { ProvidersResponse, TurnRequest } from "@/engine/api";
+import { isWritten } from "@/engine/pacing";
 import { createSession } from "@/engine/transitions";
 import type { Session } from "@/engine/session";
 import { apiErrorMessage, takeTurn } from "@/lib/http-client";
@@ -52,13 +53,15 @@ export function useTurns() {
   );
 
   /**
-   * Store the locally advanced session `after` (answers submitted, question
-   * skipped, or a fresh session), then ask for the next question.
+   * Commit a locally advanced session `after` (an answer submitted, question
+   * skipped, or a fresh session), then ask for the next question unless the
+   * write-up is done.
    */
   const commit = useCallback(
     (after: Session) => {
       setSession(after);
-      void ask({ type: "next" }, after);
+      // A written-up session is over; one more question is asked only on request.
+      if (!isWritten(after)) void ask({ type: "next" }, after);
     },
     [ask, setSession],
   );

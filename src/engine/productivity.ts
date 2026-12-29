@@ -81,8 +81,9 @@ export function isNeutralRound(round: AnsweredRound): boolean {
 /**
  * The deterministic productivity floor. True when the round was skipped, has
  * authored text but every authored string is a non-answer, has under 3 words
- * of text for a text/fields/list step, or only repeats text already given in
- * an earlier round. The floor overrides the model's judgment.
+ * in a free-text answer (a name or a list item may be one word), or only
+ * repeats text already given in an earlier round. The floor overrides the
+ * model's judgment.
  *
  * @precondition every round's `methodId` is in the catalog.
  */
@@ -91,11 +92,9 @@ export function isUnproductiveFloor(round: AnsweredRound, earlier: readonly Answ
   const authored = authoredRoundStrings(round);
   if (authored.length > 0 && authored.every(isNonAnswer)) return true;
 
-  const shortKindAnswers = Object.values(round.answers).filter((a) =>
-    a.kind === "text" || a.kind === "fields" || a.kind === "list"
-  );
-  if (shortKindAnswers.length > 0) {
-    const words = shortKindAnswers.reduce((n, a) => n + answerStrings(a).reduce((m, s) => m + wordCount(s), 0), 0);
+  const texts = Object.values(round.answers).filter((a) => a.kind === "text");
+  if (texts.length > 0) {
+    const words = texts.reduce((n, a) => n + answerStrings(a).reduce((m, s) => m + wordCount(s), 0), 0);
     if (words < 3) return true;
   }
 

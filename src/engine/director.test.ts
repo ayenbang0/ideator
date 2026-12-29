@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { candidates, isEligible, stageReady } from "./director";
+import { RUN_MAX, candidates, isEligible } from "./director";
 import { isUnproductiveFloor, stuckStreak } from "./productivity";
 import type { AnswerFormat } from "./formats";
 import type { Method, Stage } from "./method";
@@ -21,7 +21,6 @@ const fx = vi.hoisted(() => {
     title: `Title ${id}`,
     source: { pages: "p. 1", chapter },
     purpose: `Purpose of ${id}`,
-    lead: `Lead for ${id}`,
     steps: [{ id: "q1", prompt: `Question for ${id}`, format }, ...(opts.extraSteps ?? [])],
     roles: opts.roles ?? [],
     stuckSignal: `Stuck signal for ${id}`,
@@ -44,6 +43,14 @@ const fx = vi.hoisted(() => {
         prompt: "Pick from your list",
         format: { kind: "choice", options: { from: "step", stepId: "q1" }, min: 2, max: 3, allowCustom: false },
       }],
+    }),
+    make("s-multi", "survey", "Ch2", text, {
+      repeatable: true,
+      extraSteps: [
+        { id: "q2", prompt: "Multi q2", format: text },
+        { id: "q3", prompt: "Multi q3", format: text },
+        { id: "q4", prompt: "Multi q4", format: text },
+      ],
     }),
     make("g-text-gate", "grid", "Ch4", text, { roles: ["gate"] }),
     make("g-unstuck", "grid", "Ch5", text, { roles: ["unstuck"], repeatable: true }),
@@ -77,7 +84,7 @@ vi.mock("./catalog/index", () => ({ METHODS: fx.METHODS, methodById: fx.methodBy
 let counter = 0;
 function session(overrides: Partial<Session> = {}): Session {
   return {
-    version: 1,
+    version: 2,
     id: "s1",
     prompt: "Aerospace toys",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -93,15 +100,17 @@ function session(overrides: Partial<Session> = {}): Session {
 function answered(
   methodId: string,
   answers: AnsweredRound["answers"],
-  opts: { skipped?: boolean; productive?: boolean | null } = {},
+  opts: { skipped?: boolean; productive?: boolean | null; questionId?: string } = {},
 ): AnsweredRound {
   const method = fx.byId.get(methodId);
   counter++;
   return {
     id: `r${counter}`,
     methodId,
+    questionId: opts.questionId ?? "q1",
     stage: (method?.stage ?? "survey") as Stage,
-    lead: "",
+    question: "Question?",
+    suggestions: [],
     askedAt: "2026-01-01T00:00:00.000Z",
     answers,
     skipped: opts.skipped ?? false,
@@ -129,10 +138,10 @@ describe("isUnproductiveFloor", () => {
     expect(isUnproductiveFloor(answered("s-text-gate", { q1: text("hello there") }), [])).toBe(true);
   });
 
-  // If this fails: fields answers totaling under 3 words must hit the floor.
-  it("under 3 words across fields is on the floor", () => {
+  // If this fails: a one-field answer like a name ("solar kite") would be floored as too short, punishing legitimate per-field answers.
+  it("under 3 words in a fields answer is not on the floor", () => {
     const r = answered("s-fields-gate", { q1: { kind: "fields", values: { f1: "two words" } } });
-    expect(isUnproductiveFloor(r, [])).toBe(true);
+    expect(isUnproductiveFloor(r, [])).toBe(false);
   });
 
   // If this fails: a real multi-word answer must not be floored merely for being short-ish prose.
@@ -256,8 +265,8 @@ describe("isEligible", () => {
     expect(isEligible(m, s)).toBe(false);
   });
 
-  // If this fails: a non-repeatable method answered once must not be offered again; skipped does not count as answered.
-  it("non-repeatable answered once is ineligible, but skipped still eligible", () => {
+  // If this fails: a non-repeatable method answered once must not be offered again; its only question skipped is still asked, so it is closed too.
+  it("non-repeatable answered once is ineligible, and skipped-only-question is too", () => {
     const m = fx.byId.get("s-text-gate")!;
     const answeredOnce = session({
       history: [
@@ -272,7 +281,7 @@ describe("isEligible", () => {
         answered("s-fields-gate", { q1: { kind: "fields", values: { f1: "some words here" } } }, { productive: true }),
       ],
     });
-    expect(isEligible(m, skippedOnce)).toBe(true);
+    expect(isEligible(m, skippedOnce)).toBe(false);
   });
 
   // If this fails: same-method step sources must not block eligibility.
@@ -357,53 +366,21 @@ describe("candidates", () => {
     expect(c.onward.map((m) => m.id)).toEqual(["final-idea"]);
     expect(c.pivot.map((m) => m.id)).toEqual(["t-unstuck-a", "t-unstuck-b"]);
   });
-});
 
-describe("stageReady", () => {
-  const fieldsGood = { kind: "fields" as const, values: { f1: "some thoughtful words" } };
-  const listGood = { kind: "list" as const, sections: { sec: ["an item"] } };
-
-  // If this fails: gates answered plus 4 productive survey rounds must make survey ready.
-  it("survey ready with gates answered and 4 productive rounds", () => {
-    const s = session({
-      history: [
-        answered("s-text-gate", { q1: goodText }, { productive: true }),
-        answered("s-fields-gate", { q1: fieldsGood }, { productive: true }),
-        answered("s-list-gate", { q1: listGood }, { productive: true }),
-        answered("s-free-text", { q1: text("another thoughtful answer") }, { productive: true }),
-      ],
-    });
-    expect(stageReady(s)).toBe(true);
+  // If this fails: a multi-question method mid-run must continue onward (its next question), even though it was the last method answered.
+  it("continues the method in progress onward", () => {
+    const s = session({ history: [answered("s-multi", { q1: goodText }, { productive: true })] });
+    expect(candidates(s).onward[0].id).toBe("s-multi");
   });
 
-  // If this fails: skipped gates must block readiness even with enough productive rounds elsewhere.
-  it("skipped gate blocks readiness", () => {
-    const s = session({
-      history: [
-        answered("s-text-gate", {}, { skipped: true, productive: false }),
-        answered("s-fields-gate", { q1: fieldsGood }, { productive: true }),
-        answered("s-list-gate", { q1: listGood }, { productive: true }),
-        answered("s-free-text", { q1: text("another thoughtful answer") }, { productive: true }),
-        answered("s-unstuck-a", { q1: text("yet another thoughtful answer") }, { productive: true }),
-      ],
-    });
-    expect(stageReady(s)).toBe(false);
-  });
-
-  // If this fails: fewer than the required productive rounds must block readiness.
-  it("too few productive rounds blocks readiness", () => {
-    const s = session({
-      history: [
-        answered("s-text-gate", { q1: goodText }, { productive: true }),
-        answered("s-fields-gate", { q1: fieldsGood }, { productive: true }),
-        answered("s-list-gate", { q1: listGood }, { productive: true }),
-      ],
-    });
-    expect(stageReady(s)).toBe(false);
-  });
-
-  // If this fails: final stage is never "ready" to move on from.
-  it("final stage is never ready", () => {
-    expect(stageReady(session({ stage: "final" }))).toBe(false);
+  // If this fails: a run reaching RUN_MAX questions must stop continuing even while a question is still open.
+  it("stops continuing a run at RUN_MAX despite an open question", () => {
+    const history = ["q1", "q2", "q3"].map((questionId) =>
+      answered("s-multi", { [questionId]: goodText }, { productive: true, questionId }),
+    );
+    expect(history).toHaveLength(RUN_MAX);
+    const c = candidates(session({ history }));
+    expect(c.onward.map((m) => m.id)).not.toContain("s-multi");
+    expect(c.onward.length).toBeGreaterThan(0);
   });
 });
