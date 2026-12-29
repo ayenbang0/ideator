@@ -14,6 +14,9 @@ npm run build:site && npx wrangler deploy
 curl -sL -o /dev/null -w '%{http_code}\n' https://aydenyang.com/ideator
 ```
 
+After changing the engine or prompt, also ask a few questions on the live site with a real model
+(`opencode-go`, key in `.env.local`): the scripted model hides real-model failures.
+
 ## Test the built website locally
 
 ```bash
