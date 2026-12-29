@@ -169,13 +169,16 @@ export function ProviderPicker({
           className={inputClass}
         >
           <option value="">Choose a provider…</option>
-          {providers.map((p) => (
-            <option key={p.id} value={p.id} disabled={!p.enabled}>
-              {p.label}
-              {AUTH_SUFFIXES[p.auth]}
-              {p.enabled ? "" : " (unavailable)"}
-            </option>
-          ))}
+          {/* The test provider is listed only where a server switches it on. */}
+          {providers
+            .filter((p) => p.enabled || p.id !== "scripted")
+            .map((p) => (
+              <option key={p.id} value={p.id} disabled={!p.enabled}>
+                {p.label}
+                {AUTH_SUFFIXES[p.auth]}
+                {p.enabled ? "" : " (unavailable)"}
+              </option>
+            ))}
         </select>
         {selected?.note && selected.enabled === false && (
           <p className="text-sm text-muted [overflow-wrap:anywhere]">{selected.note}</p>

@@ -11,6 +11,8 @@
   // worker while every other path keeps going to the aydenyang worker.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ideator-site",
+  // The account that owns the aydenyang.com zone (an identifier, not a secret).
+  "account_id": "eb8ceadacfc67ec0633d705a6e648a92",
   "compatibility_date": "2026-01-01",
   "assets": {
     "directory": "./site",
