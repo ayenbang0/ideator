@@ -184,6 +184,9 @@ Sandbox rules:
 - Headless calls run in an empty directory, take the prompt on stdin or as one argv entry, and time
   out (180 s).
 - The login terminal runs only the CLI's login command, never a shell.
+- The sandbox isolates Claude Code (`CLAUDE_CONFIG_DIR`) but not Antigravity: `agy` keeps its
+  sign-in in the OS credential store, so every sandbox sees the computer's account, and Sign out
+  signs `agy` out for the whole computer. Acceptable only because the server is local and single-user.
 - Credentials are only ever written by the CLI; the server never reads them. Sign-out runs the CLI's
   logout and deletes the directory. Idle sandboxes are deleted after `IDEATOR_SANDBOX_TTL_HOURS`
   (default 12); at most `IDEATOR_MAX_SANDBOXES` (default 25) exist.

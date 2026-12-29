@@ -46,6 +46,11 @@ export function validateGrillOutput(grill: GrillOutput | undefined): string[] {
     if (question.length > GRILL_QUESTION_MAX) throw new Error("Grill reply contains a question that is too long.");
     // Latin, fullwidth (CJK) and Arabic question marks: users brainstorm in their own language.
     if (!/[?？؟]/.test(question)) throw new Error(`Grill reply is not a question: “${question}”`);
+    // The user supplies every idea; a model that offers examples is retried.
+    // English markers only: other languages rest on the system prompt.
+    if (/\b(for example|for instance|such as|e\.g\.)/i.test(question)) {
+      throw new Error(`Grill reply offers examples; ask the open question alone: “${question}”`);
+    }
     const key = question.toLowerCase();
     if (!seen.has(key)) {
       seen.add(key);

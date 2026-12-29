@@ -191,13 +191,13 @@ export async function runTurn(
   ].filter(Boolean).join("\n");
 
   const output = await callModel(model, input, userText, env.signal, {
-    // A grill reply is validated on every attempt: required when a pass
-    // continues, when the grill method was forced, or when the model itself
-    // chose the grill method; checked for consistency whenever present.
+    // A grill reply is validated on every attempt that needs one: a pass
+    // continues, the grill method was forced, or the model itself chose it.
+    // On any other turn the field is never read, so filler is not an error.
     validate: (candidate) => {
       const expectGrill =
         grillContinuation !== null || forcedMethod?.id === GRILL_METHOD_ID || candidate.methodId === GRILL_METHOD_ID;
-      if (expectGrill || candidate.grill !== undefined) validateGrillOutput(candidate.grill);
+      if (expectGrill) validateGrillOutput(candidate.grill);
     },
   });
 

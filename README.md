@@ -51,7 +51,11 @@ switches on because their CLI is installed on your machine.
   Anthropic's Commercial Terms of Service for this use. `start.mjs`
   prints this notice when it enables the provider.
 - **Antigravity sign-in** — same arrangement with the official `agy` CLI
-  when it is on your `PATH`, under your Google account and terms.
+  when it is on your `PATH`, under your Google account and terms. Unlike
+  Claude Code, `agy` keeps its sign-in in your computer's credential store,
+  which the sandbox cannot isolate: the page uses the account `agy` is
+  already signed in to, and signing in or out here changes it for `agy`
+  everywhere on this computer.
 - **Scripted** — a deterministic test model, only with
   `IDEATOR_SCRIPTED_MODEL=1`. Tests only; never enable it otherwise.
 

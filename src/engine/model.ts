@@ -62,14 +62,16 @@ const ModelOutputSchema = z.object({
   methodId: z.string(),
   lead: z.string(),
   /**
-   * Present exactly when this turn asks a grill-me round (the chosen method
-   * is the grill method, or a pass continues). Questions only: open
+   * Required when this turn asks a grill-me round (the chosen method is the
+   * grill method, or a pass continues) and ignored otherwise; models send
+   * `null` for "not applicable", which reads as absent. Questions only: open
    * questions about the user's unsettled decisions, never ideas, suggestions
    * or options. `frontierEmpty` is true exactly when no such decision remains.
    */
   grill: z
     .object({ questions: z.array(z.string()), frontierEmpty: z.boolean() })
-    .optional(),
+    .nullish()
+    .transform((grill) => grill ?? undefined),
 });
 export type ModelOutput = z.infer<typeof ModelOutputSchema>;
 
@@ -86,7 +88,7 @@ const SYSTEM_PROMPT = [
   "Do not ask for anything or offer options in lead or in a reason: the controls under the lead are the only place the user can answer.",
   "Grill-me: when the input grill context is present, or when you choose the grill-me method, include grill {questions, frontierEmpty}. Questions are independent open questions (each ending with ?) about decisions the user has not yet settled — at most five, each settling-able now, never depending on another question in the same round. Never put an idea, suggestion, example or option in a question; the user owns every decision. Set frontierEmpty true and questions [] only when no unsettled decision remains.",
   "lead and reason strings are shown as formatted Markdown (lists, tables, emphasis); use it only when it makes them clearer.",
-  'Reply with JSON only: {"assessment":{"productive":bool,"reason":string},"ideas":[string],"pivot":{"recommended":bool,"reason":string},"methodId":string,"lead":string,"grill?":{"questions":[string],"frontierEmpty":bool}} — include grill only for a grill-me round.',
+  'Reply with JSON only: {"assessment":{"productive":bool,"reason":string},"ideas":[string],"pivot":{"recommended":bool,"reason":string},"methodId":string,"lead":string}. For a grill-me round only, add "grill":{"questions":[string],"frontierEmpty":bool}; otherwise leave the grill key out.',
 ].join("\n");
 
 const HISTORY_ENTRY_MAX = 1_500;

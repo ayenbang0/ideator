@@ -59,7 +59,7 @@ type Output = {
   pivot: { recommended: boolean; reason: string };
   methodId: string;
   lead: string;
-  grill?: GrillField;
+  grill?: GrillField | null;
 };
 
 function modelMaking(make: (input: Parameters<Model>[0]["input"]) => Output, calls?: { n: number }): Model {
@@ -194,6 +194,35 @@ describe("grill loop in runTurn", () => {
     const model = modelMaking(() => baseOutput({ methodId: GRILL_METHOD_ID }), calls);
     await expect(runTurn(freshSession(), { type: "next" }, model, env())).rejects.toBeInstanceOf(ModelOutputError);
     expect(calls.n).toBe(2);
+  });
+
+  // If this fails: the model can hand the user ideas inside a grill question,
+  // as Claude did ("for example, in the air, in space, on the ground").
+  it.each(["for example", "For instance", "such as", "e.g."])(
+    "rejects a grill question offering examples with “%s”",
+    async (marker) => {
+      const model = modelMaking(() =>
+        baseOutput({
+          methodId: GRILL_METHOD_ID,
+          grill: { questions: [`Where would it be used (${marker} in orbit)?`], frontierEmpty: false },
+        }),
+      );
+      await expect(runTurn(freshSession(), { type: "next" }, model, env())).rejects.toBeInstanceOf(ModelOutputError);
+    },
+  );
+
+  // If this fails: a real model's "not applicable" filler in the unused grill
+  // field kills an ordinary turn, as Claude did on the very first one.
+  it.each([
+    ["null", null],
+    ["an empty object-shaped round", { questions: [], frontierEmpty: false }],
+  ])("ignores a grill field of %s on a turn that asks no grill round", async (_label, grill) => {
+    const calls = { n: 0 };
+    const model = modelMaking((input) => baseOutput({ methodId: input.onward[0].id, grill }), calls);
+    const out = await runTurn(freshSession(), { type: "next" }, model, env());
+    expect(out.pending?.methodId).not.toBe(GRILL_METHOD_ID);
+    expect(out.grill).toBeNull();
+    expect(calls.n).toBe(1);
   });
 
   // If this fails: the scripted provider could not run a grill pass, breaking
