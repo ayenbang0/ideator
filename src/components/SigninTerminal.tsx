@@ -338,7 +338,7 @@ export function SigninTerminal({ provider, label, onSignedInChange }: Props) {
           ref={hostRef}
           data-testid="signin-terminal"
           aria-label={`${label} sign-in terminal`}
-          className="enter-item on-canopy h-64 w-full min-w-0 overflow-hidden rounded-[4px] border border-border bg-canopy p-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+          className="enter-item h-64 w-full min-w-0 overflow-hidden rounded-[4px] border border-border bg-canopy p-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
         />
       )}
       {started && (

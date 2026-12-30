@@ -36,10 +36,11 @@ Tokens live in `src/app/globals.css`; never write raw colours in components.
 | `--accent` | `#2f5d34` | Moss: links, focus, selection |
 | `--amber` | `#e7a13a` | Chanterelle: primary actions, the newest ring |
 | `--canopy` / `--canopy-fg` / `--canopy-muted` | `#10231a` / `#e9ecdd` / `#b6c4a4` | Dark bands, code |
-| `--wood` / `--wood-deep` | `#6b4a2f` / `#33231a` | Heartwood in the ring disc |
+| `--heartwood` / `--sapwood` | `#bd8f5c` / `#ead9b0` | Finished and living wood of the rail's tree and trail |
+| `--wood` / `--wood-deep` | `#6b4a2f` / `#33231a` | Ring lines; knots and pith |
+| `--ring-newest` | `#b96f05` | Amber as a line on paper |
 
-Stage hues (`--ring-*`) have a darker value on paper and a lighter one inside
-`.on-canopy`.
+The printed rings keep one hue per stage, in `src/pdf/theme.ts`.
 
 ## Logo
 
@@ -82,12 +83,12 @@ stay under about 70 characters (`max-w-prose`).
 
 ## Textures
 
-Birch grain under a wash of `--bg` on the page; bark inside the growth-ring disc.
+Birch grain under a wash of `--bg` on the page, and a bark strip on the PDF
+cover. The rail has none: its tree is drawn.
 No photographs: `src/no-photos.test.ts` fails on any other raster file.
 <!-- 2026-12-28: "Remove the picutures" -->
 
-Both are Poly Haven textures (CC0): `birch.webp` is `bark_willow_02` washed to
-near-white, `bark.webp` is `bark_brown_02`.
+Poly Haven textures (CC0): `birch.webp` is `bark_willow_02` washed to near-white.
 
 ## Motion
 
@@ -109,6 +110,40 @@ always the finished state.
 - Feedback: 0.97 press scale; the woodpecker knocks twice each time a question
   is answered or skipped.
 - Never animated: the Toolkit palette (keyboard-driven) and typing.
+
+## The rail
+
+The dark band beside the question (`SessionRail`, `GrowthRings`, `StageMap`)
+holds three things: the tree, "Question N of about M" with the stage's hint, and
+the stage trail.
+
+- **Few strokes on open ground: no dots, dashes, bands or texture as
+  decoration.** Every mark in the tree is an answer, a pivot or the next
+  question. Why: dotted guides and stage bands read as a dartboard full of noise.
+  <!-- 2026-12-28: "Even though it is like a forest, it should be a minimalistic forest!" -->
+- **The tree** is one cut trunk. Its bark is there from the first question and
+  wood grows out from the pith to meet it, one ring per question, so the filled
+  share is the progress. Finished stages are heartwood, the current one is pale
+  sapwood, the newest ring is the amber living edge. One outline shows the ring
+  the open question will grow, a fainter one where the stage ends. A pivot
+  leaves a knot that later rings bend around; a skipped ring is dashed.
+- **The trail** is a footpath with a station per stage and an amber walker, who
+  waits short of the next station until the stage changes. Only the current
+  stage has a count, at 16px.
+- **Under `lg`** the rail is a strip: a 64px tree of wood, stage lines and living
+  edge only, the count, the stage, and one bar per stage.
+
+Motion, in `globals.css` under "The tree" and "The trail":
+
+- Entrance: bark, then rings, open from the pith; the path is drawn downward.
+- Next question being written: sap runs round the coming ring's outline. When it
+  arrives the outline is drawn once round.
+- Answer: wood pushes out to that outline, the old edge turns to a ring line, the
+  count ticks and the walker moves on.
+- Pivot: the rings bend and the knot sets.
+- Stage hand-off: sapwood darkens to heartwood from the pith outward, the walker
+  reaches the station, and the next stage's end opens out.
+- Finished: a swell runs from pith to bark, then the bark closes in amber.
 
 ## Copy voice
 

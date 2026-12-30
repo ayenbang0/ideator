@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   legend: { flex: 1, marginLeft: 20, alignSelf: "center" },
   legendRow: { flexDirection: "row", alignItems: "center", marginBottom: 9 },
   legendSwatch: { width: 24, height: 3, marginRight: 10 },
-  legendLabel: { fontFamily: [FAMILY_BASE], fontSize: 10, color: INK, flex: 1 },
+  legendLabel: { fontFamily: [FAMILY_BASE], fontSize: 10, color: INK, flex: 1, marginRight: 10 },
   legendCount: { fontFamily: [FAMILY_BASE], fontSize: 9, color: MUTED },
   legendRule: { borderBottomWidth: 1, borderColor: BORDER, marginVertical: 8 },
   legendNote: { fontFamily: [FAMILY_BASE], fontSize: 9.5, color: MUTED, lineHeight: 1.4 },
@@ -379,7 +379,7 @@ function Cover({ session }: { session: Session }): ReactElement {
         {/* The open ground between title and rings is deliberate. */}
         <View style={{ flexGrow: 1 }} />
         <View style={styles.coverBody}>
-          <GrowthRingsPdf rounds={inputs} size={290} />
+          <GrowthRingsPdf seed={session.id} rounds={inputs} size={290} />
           <View style={styles.legend}>
             {inputs.length === 0 ? (
               <Text style={styles.legendNote}>No rings yet. Every answered question grows one here.</Text>

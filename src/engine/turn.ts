@@ -91,7 +91,7 @@ export function decidePivot(
     const userReason = truncateReason(request.reason ?? "", "");
     return {
       trigger: "user",
-      reason: userReason === "" ? truncateReason(modelReason, "You asked for another angle.") : userReason,
+      reason: userReason === "" ? truncateReason(modelReason, "A different question may surface what this one missed.") : userReason,
     };
   }
   if (request.type !== "next") return null;

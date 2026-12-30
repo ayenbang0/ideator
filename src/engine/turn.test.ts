@@ -359,7 +359,7 @@ describe("pivot triggers", () => {
     const model = modelReturning(defaultOutput({ pivot: { recommended: false, reason: "tempting model reason" } }));
     const out = await runTurn(s, { type: "pivot" }, model, env());
     expect(out.pivots).toHaveLength(1);
-    expect(out.pivots[0]).toMatchObject({ trigger: "user", reason: "You asked for another angle." });
+    expect(out.pivots[0]).toMatchObject({ trigger: "user", reason: "A different question may surface what this one missed." });
   });
 
   // If this fails: a method request must run the picked method without recording a pivot, replacing any pending question as skipped.

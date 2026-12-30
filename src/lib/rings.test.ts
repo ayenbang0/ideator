@@ -1,69 +1,85 @@
 import { describe, expect, it } from "vitest";
-import { growthRings, plannedRadii, type RingInput } from "./rings";
+import { growTree, type RingInput } from "./rings";
 
 const RADIUS = 100;
+type Point = readonly [number, number];
 
-const rounds = (count: number): RingInput[] =>
-  Array.from({ length: count }, (_, i) => ({ id: `round-${i}`, stage: "survey" as const, pivot: i % 3 === 0, skipped: false }));
+const rounds = (count: number, pivotEvery = 3): RingInput[] =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `round-${i}`,
+    stage: "survey" as const,
+    pivot: i % pivotEvery === 0,
+    skipped: false,
+  }));
 
-/** Distance from the centre to each vertex of a ring path. */
-const reaches = (d: string): number[] =>
-  [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => Math.hypot(Number(m[1]), Number(m[2])));
+const vertices = (d: string): Point[] =>
+  [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
 
-describe("growthRings", () => {
-  // If this fails: an empty session draws rings it never grew.
-  it("grows nothing from no rounds", () => {
-    expect(growthRings([], RADIUS)).toEqual([]);
+/** Even-odd test: is `point` inside the closed polygon? */
+function inside([x, y]: Point, polygon: readonly Point[]): boolean {
+  let within = false;
+  polygon.forEach(([ax, ay], i) => {
+    const [bx, by] = polygon[(i + 1) % polygon.length]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) within = !within;
   });
+  return within;
+}
 
-  // If this fails: rings cross or spill out of the trunk at some session length.
-  it.each([1, 2, 9, 40, 400])("keeps %i rings ordered, apart and inside the radius", (count) => {
-    const rings = growthRings(rounds(count), RADIUS);
-    expect(rings).toHaveLength(count);
-    let inner = 0;
-    for (const ring of rings) {
-      const reach = reaches(ring.d);
-      expect(Math.min(...reach)).toBeGreaterThan(inner);
-      expect(ring.r).toBeLessThanOrEqual(RADIUS + 1e-9);
-      inner = Math.max(...reach);
+describe("growTree", () => {
+  // If this fails: rings cross, or spill out of the trunk or the drawing, at
+  // some session length or with some number of pivots.
+  it.each([
+    [0, 1, 3],
+    [1, 1, 1],
+    [1, 22, 1],
+    [7, 22, 3],
+    [22, 22, 1],
+    [22, 22, 3],
+    [150, 400, 1],
+  ])("nests %i rings of %i, pivoting every %i", (count, total, pivotEvery) => {
+    for (const seed of ["a", "session", "3f0c"]) {
+      const tree = growTree(seed, rounds(count, pivotEvery), RADIUS, total);
+      const outlines = [...tree.rings.map((ring) => ring.d), ...tree.future, tree.bark].map(vertices);
+      expect(outlines).toHaveLength(total + 1);
+      outlines.slice(1).forEach((outer, i) => {
+        expect(outlines[i]!.every((point) => inside(point, outer))).toBe(true);
+      });
+      for (const [x, y] of outlines.at(-1)!) {
+        expect(Math.hypot(x + tree.pith.x, y + tree.pith.y)).toBeLessThanOrEqual(RADIUS);
+      }
     }
   });
 
-  // If this fails: the tree changes shape on every render or reload.
-  it("draws the same rounds the same way", () => {
-    expect(growthRings(rounds(5), RADIUS)).toEqual(growthRings(rounds(5), RADIUS));
+  // If this fails: the ring drawn for the waiting question jumps when its answer lands.
+  it("grows the next round exactly on the path promised for it", () => {
+    const next = growTree("s", rounds(3), RADIUS, 22).future[0];
+    expect(growTree("s", rounds(5, 3).slice(0, 4).map((r, i) => (i === 3 ? { ...r, pivot: false } : r)), RADIUS, 22).rings[3]!.d).toBe(next);
+  });
+
+  // If this fails: the tree changes shape on every render, or every session grows the same one.
+  it("depends on the seed alone for its shape", () => {
+    const tree = growTree("one", rounds(5), RADIUS, 22);
+    expect(growTree("one", rounds(5), RADIUS, 22)).toEqual(tree);
+    expect(growTree("two", rounds(5), RADIUS, 22).bark).not.toBe(tree.bark);
   });
 
   // If this fails: pivots are not marked, or ordinary rounds are.
   it("knots exactly the pivot rounds", () => {
-    expect(growthRings(rounds(7), RADIUS).map((ring) => ring.knot !== null)).toEqual(rounds(7).map((r) => r.pivot));
+    expect(growTree("s", rounds(7), RADIUS, 7).rings.map((ring) => ring.knot !== null)).toEqual(rounds(7).map((r) => r.pivot));
   });
 
   // If this fails: a bad size silently yields NaN paths instead of failing.
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])("rejects a radius of %s", (radius) => {
-    expect(() => growthRings(rounds(1), radius)).toThrow(RangeError);
+    expect(() => growTree("s", rounds(1), radius, 1)).toThrow(RangeError);
   });
 
-  // If this fails: a young tree is drawn small instead of into its planned trunk.
-  it("sizes spacing by the planned total, landing on the planned radii", () => {
-    const planned = plannedRadii(27, RADIUS);
-    expect(planned).toHaveLength(27);
-    expect(planned.at(-1)).toBeLessThanOrEqual(RADIUS);
-    expect(growthRings(rounds(3), RADIUS, 27).map((ring) => ring.r)).toEqual(planned.slice(0, 3));
-  });
-
-  // If this fails: a plan smaller than the session silently overlaps the trunk edge.
+  // If this fails: a plan smaller than the session silently drops rings.
   it.each([
-    [rounds(3), 2],
-    [rounds(1), 0],
-    [rounds(1), 2.5],
-    [rounds(1), Number.NaN],
-  ])("rejects a planned total the rounds cannot fit", (input, total) => {
-    expect(() => growthRings(input, RADIUS, total)).toThrow(RangeError);
-  });
-
-  // If this fails: the future rings a display draws drift from the grown ones.
-  it.each([0, -1, 1.5, Number.NaN])("plannedRadii rejects a total of %s", (total) => {
-    expect(() => plannedRadii(total, RADIUS)).toThrow(RangeError);
+    [0, 0],
+    [3, 2],
+    [1, 2.5],
+    [1, Number.NaN],
+  ])("rejects %i rounds in a plan for %s", (count, total) => {
+    expect(() => growTree("s", rounds(count), RADIUS, total)).toThrow(RangeError);
   });
 });

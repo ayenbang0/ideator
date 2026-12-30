@@ -29,7 +29,7 @@ export const WOOD = "#6b4a2f";
 /** Deep heartwood: --wood-deep. */
 export const WOOD_DEEP = "#33231a";
 
-/** Stage hues on paper: the light-ground --ring-* values in globals.css. */
+/** Stage hues of the printed rings; the screen tells stages apart by wood instead. */
 export const STAGE_COLORS = {
   survey: "#5c7a26",
   grid: "#8f611c",

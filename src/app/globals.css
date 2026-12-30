@@ -22,14 +22,12 @@
   --canopy: #10231a;
   --canopy-fg: #e9ecdd;
   --canopy-muted: #b6c4a4;
-  /* heartwood, and the ring hue of each stage as read on paper */
+  /* a cut trunk: ring lines and knots, then finished and living wood */
   --wood: #6b4a2f;
   --wood-deep: #33231a;
-  --ring-survey: #5c7a26;
-  --ring-grid: #8f611c;
-  --ring-dig: #8a4f2c;
-  --ring-sift: #35705e;
-  --ring-final: #7a5200;
+  --heartwood: #bd8f5c;
+  --sapwood: #ead9b0;
+  /* the newest ring, as read on paper */
   --ring-newest: #b96f05;
 
   --danger: #9b2c17;
@@ -53,21 +51,11 @@
   --color-canopy-fg: var(--canopy-fg);
   --color-canopy-muted: var(--canopy-muted);
   --color-wood: var(--wood);
-  --color-wood-deep: var(--wood-deep);
+  --color-sapwood: var(--sapwood);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
-}
-
-/* The same ring hues, read on a dark ground. */
-.on-canopy {
-  --ring-survey: #b3cf74;
-  --ring-grid: #e0ae63;
-  --ring-dig: #d99a72;
-  --ring-sift: #8cc2ad;
-  --ring-final: #f4bd62;
-  --ring-newest: #e7a13a;
 }
 
 body {
@@ -79,12 +67,144 @@ body {
   font-family: var(--font-body);
 }
 
-/* Growth-ring disc: heartwood tint under the planned rings; ghosts rest faint. */
-.ring-disc {
-  fill: color-mix(in srgb, var(--wood) 12%, transparent);
+/*
+ * The tree (GrowthRings). `--px` is one screen pixel in drawing units, so lines
+ * keep their weight in the small strip and at full size.
+ */
+.tree {
+  --px: calc(200 / 64);
+  fill: none;
 }
-.ring-ghost {
-  opacity: 0.17;
+.tree-bark {
+  fill: color-mix(in srgb, var(--canopy-fg) 6%, transparent);
+  stroke: var(--canopy-muted);
+  stroke-width: calc(1.25 * var(--px));
+  stroke-opacity: 0.55;
+}
+.tree-goal {
+  stroke: var(--canopy-muted);
+  stroke-width: var(--px);
+  stroke-opacity: 0.3;
+}
+.tree-ring {
+  fill: var(--sapwood);
+  stroke: var(--wood);
+  stroke-width: var(--px);
+  stroke-opacity: 0.55;
+}
+/* Brown on pale wood shouts, so the year lines there are fainter. */
+.tree-ring[data-wood="sap"] {
+  stroke-opacity: 0.32;
+}
+.tree-ring[data-wood="heart"] {
+  fill: var(--heartwood);
+}
+.tree-ring[data-line="stage"] {
+  stroke-width: calc(1.75 * var(--px));
+  stroke-opacity: 1;
+}
+.tree-ring[data-line="edge"] {
+  stroke: var(--amber);
+  stroke-width: calc(2.5 * var(--px));
+  stroke-opacity: 1;
+}
+.tree-ring[data-skipped]:not([data-line="edge"]) {
+  stroke-dasharray: 5 4;
+}
+.tree-knot,
+.tree-pith {
+  fill: var(--wood-deep);
+}
+.tree-knot {
+  stroke: var(--wood);
+  stroke-width: 1;
+}
+/* Before any wood has grown, the pith is a seed. */
+.tree-pith[data-seed] {
+  fill: var(--amber);
+}
+.tree-next-track,
+.tree-next,
+.tree-sap {
+  stroke: var(--amber);
+  stroke-width: calc(1.5 * var(--px));
+}
+.tree-next-track {
+  stroke-opacity: 0.25;
+}
+/* The outline of the ring the open question will grow; undrawn until there is a question. */
+.tree-next {
+  stroke-opacity: 0.8;
+  stroke-dasharray: 1;
+}
+.tree[data-growing] .tree-next {
+  stroke-dashoffset: 1;
+}
+/* Sap running round that outline; it only shows while it can move. */
+.tree-sap {
+  opacity: 0;
+  stroke-dasharray: 0.18 0.82;
+  stroke-width: calc(2.5 * var(--px));
+}
+.tree-closed {
+  stroke: var(--amber);
+  stroke-width: calc(2.5 * var(--px));
+  stroke-dasharray: 1;
+}
+/* At thumbnail size only the wood itself, its stages and its living edge can be read. */
+@media (width < 64rem) {
+  .tree-goal,
+  .tree-knot,
+  .tree-ring[data-line="year"] {
+    stroke: none;
+  }
+  .tree-knot {
+    fill: none;
+  }
+}
+@media (width >= 64rem) {
+  .tree {
+    --px: calc(200 / 260);
+  }
+}
+
+/* The stage trail (StageMap). */
+.trail-ahead,
+.trail-walked {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.trail-ahead {
+  stroke: color-mix(in srgb, var(--canopy-muted) 45%, var(--canopy));
+}
+.trail-walked {
+  stroke: var(--sapwood);
+  stroke-dasharray: 1;
+}
+.trail-station {
+  fill: var(--canopy);
+  stroke: var(--canopy-muted);
+  stroke-width: 1.5;
+}
+.trail-station[data-passed] {
+  fill: var(--sapwood);
+  stroke: var(--sapwood);
+}
+.trail-walker {
+  fill: var(--amber);
+  stroke: var(--canopy);
+  stroke-width: 3;
+}
+.trail-row {
+  color: var(--canopy-muted);
+}
+.trail-row[data-state="done"] {
+  color: var(--canopy-fg);
+}
+.trail-row[data-state="current"] {
+  color: var(--canopy-fg);
+  font-weight: 600;
 }
 
 /*
@@ -93,42 +213,98 @@ body {
  * motion. `--delay` (see `delayed` in lib/motion.ts) staggers a group.
  */
 @media (prefers-reduced-motion: no-preference) {
-  /* A growth ring widens out from the one inside it (scales about the pith). */
-  .ring-grow {
-    animation: ring-grow 750ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  /*
+   * The tree. Everything scales about the pith, which is 0,0. Shapes and
+   * colours are transitions, so an answer sent mid-way carries on from there.
+   */
+  .tree-bark {
+    animation: tree-grow 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    transition: d 800ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* The end of the stage opens out from the pith, and again at each hand-off. */
+  .tree-goal {
+    animation: tree-grow 1000ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards;
+    transition: d 800ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* An answer: wood pushes out from the last ring to the outline drawn for it. */
+  .tree-ring {
+    animation: tree-grow 900ms cubic-bezier(0.33, 1, 0.68, 1) var(--delay) backwards;
     transition:
-      d 600ms cubic-bezier(0.16, 1, 0.3, 1),
-      stroke 700ms ease,
-      stroke-width 700ms ease;
+      d 800ms cubic-bezier(0.16, 1, 0.3, 1),
+      fill 700ms ease var(--wave),
+      stroke 600ms ease,
+      stroke-width 600ms ease,
+      stroke-opacity 600ms ease;
   }
-  .ring-bark {
-    transition: r 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* A pivot: the knot sets as the rings bend round it. */
+  .tree-knot {
+    animation: tree-grow 600ms cubic-bezier(0.16, 1, 0.3, 1) 250ms backwards;
   }
-  /* A pivot knot sets into its ring after the ring has grown. */
+  .tree-pith {
+    animation: tree-grow 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    transition: fill 600ms ease;
+  }
+  .tree-next-track {
+    transition: d 800ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* A question arrives: the ring it will grow is drawn once round. Leaving is instant, under the new wood. */
+  .tree:not([data-growing]) .tree-next {
+    animation: line-draw 1000ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+  /* The question is being written: sap runs round, and fades out where it is when the question lands. */
+  .tree-sap {
+    animation: sap-run 2.4s linear infinite paused;
+    transition:
+      d 800ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 400ms ease;
+  }
+  .tree[data-growing] .tree-sap {
+    opacity: 1;
+    animation-play-state: running;
+  }
+  /* Finished: a swell passes from pith to bark, then the bark closes. */
+  .tree[data-finished] .tree-ring {
+    animation:
+      tree-grow 900ms cubic-bezier(0.33, 1, 0.68, 1) var(--delay) backwards,
+      tree-swell 700ms ease-in-out calc(700ms + var(--wave));
+  }
+  .tree-closed {
+    animation: line-draw 1400ms cubic-bezier(0.65, 0, 0.35, 1) 900ms backwards;
+  }
+  /* The trail: the walker goes on with each answer and reaches the station at a hand-off. */
+  .trail-ahead {
+    animation: line-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) 200ms backwards;
+  }
+  .trail-walked {
+    animation: line-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) 500ms backwards;
+    transition: stroke-dashoffset 800ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .trail-walker {
+    animation: fade-in 400ms ease 700ms backwards;
+    transition: transform 800ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .trail-station {
+    transition:
+      fill 300ms ease 550ms,
+      stroke 300ms ease 550ms;
+  }
+  .trail-row {
+    animation: rise 380ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+    transition: color 400ms ease;
+  }
+  .strip-fill {
+    transform-origin: left;
+    transition: transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* The question count ticks up in place when an answer lands. */
+  .count-in {
+    animation: count-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* The knot on the pivot notice sets into place. */
   .knot-set {
     transform-box: fill-box;
     transform-origin: center;
     animation: knot-set 450ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
-  }
-  /* The ring still forming while the next question is on its way. */
-  .ring-forming {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation:
-      ring-turn 7s linear infinite,
-      ring-breathe 1.8s ease-in-out infinite;
-  }
-  /* A ring still to come: a faint guide the next answer fills in. */
-  .ring-ghost {
-    animation: ring-ghost-in 650ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
-  }
-  /* The trail filling toward the next stage, and the rail's overall bar. */
-  .stage-link-fill {
-    transform-origin: top;
-    transition: transform 650ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .rail-progress-fill {
-    transition: transform 650ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .enter-title {
     animation: slide-in 280ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
@@ -166,13 +342,6 @@ body {
     transform-origin: left;
     animation: draw-x 520ms cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
   }
-  .draw-y {
-    transform-origin: top;
-    animation: draw-y 500ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
-  }
-  .stage-arrive {
-    animation: knot-set 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
   /* A freshly captured quote is washed in lichen, then settles. */
   .captured {
     animation: captured 1.8s ease-out backwards;
@@ -184,9 +353,34 @@ body {
   }
 }
 
-@keyframes ring-grow {
+@keyframes tree-grow {
   from {
-    transform: scale(0.82);
+    transform: scale(var(--from, 0));
+  }
+}
+@keyframes tree-swell {
+  40% {
+    transform: scale(1.025);
+  }
+}
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes sap-run {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes count-in {
+  from {
+    transform: translateY(0.4em);
     opacity: 0;
   }
 }
@@ -194,21 +388,6 @@ body {
   from {
     transform: scale(0.5);
     opacity: 0;
-  }
-}
-@keyframes ring-ghost-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes ring-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes ring-breathe {
-  50% {
-    opacity: 0.35;
   }
 }
 @keyframes slide-in {
@@ -241,11 +420,6 @@ body {
 @keyframes draw-x {
   from {
     transform: scaleX(0);
-  }
-}
-@keyframes draw-y {
-  from {
-    transform: scaleY(0);
   }
 }
 @keyframes captured {
